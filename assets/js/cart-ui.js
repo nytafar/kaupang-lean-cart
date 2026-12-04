@@ -332,6 +332,11 @@ function showLoading() {
 	mountPoints.items.forEach( el => { el.setAttribute( 'aria-busy', 'true' ); } );
 }
 
+function hideLoading() {
+	mountPoints.loading.forEach( el => { el.hidden = true; } );
+	mountPoints.items.forEach( el => { el.removeAttribute( 'aria-busy' ); } );
+}
+
 // ── Init ────────────────────────────────────────────────────────
 
 export function init() {
@@ -347,6 +352,11 @@ export function init() {
 
 	document.addEventListener( 'lean-cart:loading', () => {
 		showLoading();
+	} );
+
+	// The read has ended, also when it failed (no lean-cart:updated then, if it was the first).
+	document.addEventListener( 'lean-cart:loaded', () => {
+		hideLoading();
 	} );
 }
 

@@ -488,6 +488,8 @@ export async function fetchCart() {
 		await send( 0, () => api.getCart(), { read: true } );
 	} catch ( err ) {
 		emit( 'lean-cart:error', err );
+	} finally {
+		emit( 'lean-cart:loaded', { operation: 'fetch' } );
 	}
 }
 

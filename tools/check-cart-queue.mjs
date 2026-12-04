@@ -1764,6 +1764,25 @@ await scenario( 'drawer: the shipping row tells "not calculated yet" from free, 
 	}
 } );
 
+await scenario( 'drawer: the items are busy while the cart is read, and no longer once the read has ended, also in an error', async () => {
+	for ( const status of [ null, 500 ] ) {
+		fakeServer( [ { key: 'a', id: 1, quantity: 1 } ], { fail: () => status } );
+		const { store, errors } = await freshStore();
+		const items = fakeList();
+		const attrs = {};
+		items.setAttribute = ( name, value ) => { attrs[ name ] = value; };
+		items.removeAttribute = ( name ) => { delete attrs[ name ]; };
+		items.parentElement = { querySelector: () => null };
+		const loading = { hidden: true };
+		document.querySelectorAll = ( sel ) => sel === '[data-lean-cart="items"]' ? [ items ] : sel === '[data-lean-cart="loading"]' ? [ loading ] : [];
+		( await import( pathToFileURL( path.join( jsDir, 'cart-ui.js' ) ).href + '?run=' + run ) ).init();
+		const read = store.fetchCart();
+		const during = attrs[ 'aria-busy' ] === 'true' && ! loading.hidden;
+		await read;
+		ok( during && ! ( 'aria-busy' in attrs ) && loading.hidden && errors.length === ( status ? 1 : 0 ), `${ status ? 'a failed read' : 'a read' }: busy during ${ during }, after ${ attrs[ 'aria-busy' ] || 'false' }, loading ${ loading.hidden ? 'hidden' : 'shown' }, ${ errors.length } errors` );
+	}
+} );
+
 await scenario( 'drawer: focus stays on the control used across a repaint; an error shows only where focus is', async () => {
 	await freshStore();
 	const items = fakeList();
