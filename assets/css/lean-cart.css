@@ -336,6 +336,10 @@
 
 /* ── MnM children ──────────────────────────────────────────────── */
 
+.lean-cart .cart-item--container {
+	flex-wrap: wrap; /* the contents go on a row below the line */
+}
+
 .lean-cart .cart-children {
 	width: 100%;
 	padding-left: 20px;
@@ -473,11 +477,6 @@
 .lean-cart--checkout {
 	margin-bottom: var(--spacing-s, 12px);
 	border-bottom: 1px solid var(--lc-border);
-}
-
-/* A Mix-and-Match box: its contents take their own row under the box. */
-.lean-cart--checkout .cart-item--container {
-	flex-wrap: wrap;
 }
 
 .lean-cart--checkout:focus {
