@@ -4,6 +4,8 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-04
+
 ### Fixed
 - The contents of a bundle or Mix-and-Match box take their own row under it in the cart drawer too, not only in the checkout lines.
 
