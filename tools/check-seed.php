@@ -84,6 +84,9 @@ $GLOBALS['wp_actions']['woocommerce_after_calculate_totals'] = $calculated;
 do_action( 'woocommerce_check_cart_items' );
 WC()->cart->calculate_totals();
 wc_add_notice( 'lean-cart-check', 'notice' );
+// The second line is inside the first (WooCommerce 11.3+).
+$parent = array_key_first( $contents );
+add_filter( 'woocommerce_store_api_cart_item_parent_item_key', fn( $key, $item ) => $item['key'] === $parent ? $key : $parent, 10, 2 );
 $without = $snapshot();
 if ( empty( $without['packages'] ) || ! isset( $without['session']['chosen_shipping_methods'] ) ) {
 	$fail( 'The cart has no shipping package or chosen method to compare.' );
@@ -94,12 +97,15 @@ if ( ! $seed || count( $seed['items'] ) !== 2 ) {
 	$fail( 'Calculated cart: no seed with both lines: ' . wp_json_encode( $seed ) );
 }
 $lines = count( $seed['items'] );
+if ( version_compare( WC_VERSION, '11.3', '>=' ) && [ null, $parent ] !== array_column( $seed['items'], 'parent_item_key' ) ) {
+	$fail( 'The seed does not say which line the second one is inside: ' . wp_json_encode( array_column( $seed['items'], 'parent_item_key' ) ) );
+}
 $keys = array_keys( $seed );
 sort( $keys );
 if ( [ 'coupons', 'extensions', 'items', 'needs_shipping', 'shipping_rates', 'totals' ] !== $keys ) {
 	$fail( 'The seed carries more than the store reads: ' . implode( ', ', $keys ) );
 }
-$extra = array_diff( array_keys( $seed['items'][0] ), [ 'key', 'id', 'type', 'name', 'quantity', 'quantity_limits', 'permalink', 'variation', 'item_data', 'extensions', 'prices', 'totals', 'images' ] );
+$extra = array_diff( array_keys( $seed['items'][0] ), [ 'key', 'parent_item_key', 'id', 'type', 'name', 'quantity', 'quantity_limits', 'permalink', 'variation', 'item_data', 'extensions', 'prices', 'totals', 'images' ] );
 if ( $extra || array_keys( $seed['items'][0]['prices'] ) !== [ 'price' ] || count( $seed['items'][0]['images'] ) > 1 ) {
 	$fail( 'A seed line carries more than the store reads: ' . wp_json_encode( $seed['items'][0] ) );
 }

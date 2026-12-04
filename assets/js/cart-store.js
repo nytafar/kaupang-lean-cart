@@ -101,6 +101,10 @@ function decodeEntities( s ) {
 	return entityDecoder.value;
 }
 
+/** What raw cart lines cost incl. tax, in minor units: `line_total`, or `line_subtotal` before coupons. */
+const amount = ( field, ...lines ) => lines.reduce( ( sum, { totals } ) =>
+	sum + parseInt( totals?.[ field ] || 0, 10 ) + parseInt( totals?.[ field + '_tax' ] || 0, 10 ), 0 );
+
 /**
  * Normalize a raw Store API cart item into the lean-cart display model.
  */
@@ -116,15 +120,16 @@ function normalizeItem( raw ) {
 		quantity:       raw.quantity,
 		quantityLimits: raw.quantity_limits || { minimum: 1, maximum: 9999, multiple_of: 1 },
 		unitPrice:      formatPrice( parseInt( raw.prices?.price || 0, 10 ) ),
-		lineTotal:      formatPrice( parseInt( raw.totals?.line_total || 0, 10 ) + parseInt( raw.totals?.line_total_tax || 0, 10 ) ),
+		lineTotal:      formatPrice( amount( 'line_total', raw ) ),
 		// Before coupons, as WooCommerce's own order review rows (its subtotal row adds these up).
 		// ponytail: incl. tax like every Lean Cart price; a shop displaying cart prices excl. tax would need the display mode here.
-		lineSubtotal:   formatPrice( parseInt( raw.totals?.line_subtotal || 0, 10 ) + parseInt( raw.totals?.line_subtotal_tax || 0, 10 ) ),
+		lineSubtotal:   formatPrice( amount( 'line_subtotal', raw ) ),
 		permalink:      raw.permalink || '',
 		badges:         [],
 		children:       [],
 		isChild:        false,
 		parentKey:      null,
+		countsAsOne:    false, // its contents are not in itemCount (nestContents())
 		// Neutral subscription fields, filled by an extension module from its engine's Store API data:
 		// 'subscription' | 'one-time' | null; the cadence ("Hver 4. uke"); a further line about it
 		// ("Blir med i pakken din, hver levering"); and the choice between plans, or null:
@@ -148,6 +153,43 @@ function normalizeItem( raw ) {
 	}
 
 	return item;
+}
+
+/**
+ * Nest content lines under their parent, from WooCommerce's own `parent_item_key`
+ * (11.3+; absent or null otherwise, and then this does nothing). The parent costs
+ * what it and its contents cost together, and counts as itself only. Runs after the
+ * modules' cart normalizers: a line one of them has nested is no longer in cart.items.
+ * One level: a line inside a content line stays a line of its own.
+ */
+function nestContents( cart, raw ) {
+	const lines = new Map( ( raw.items || [] ).map( i => [ i.key, i ] ) );
+	const shown = new Map( cart.items.map( i => [ i.key, i ] ) );
+	const contents = new Map(); // parent → its raw content lines
+
+	for ( const line of lines.values() ) {
+		const item = shown.get( line.key );
+		const parent = shown.get( line.parent_item_key );
+		if ( ! item || ! parent || lines.get( parent.key )?.parent_item_key ) continue;
+		item.isChild = true;
+		item.parentKey = parent.key;
+		// The title is the product's; its variant is what the customer chose.
+		const variant = ( line.variation || [] ).map( v => decodeEntities( v.value ) ).join( ', ' );
+		if ( variant && ! item.title.includes( variant ) ) item.title += `, ${ variant }`;
+		parent.children.push( item );
+		contents.set( parent, [ ...( contents.get( parent ) || [] ), line ] );
+		cart.itemCount -= item.quantity;
+	}
+
+	for ( const [ parent, inside ] of contents ) {
+		const all = [ lines.get( parent.key ), ...inside ];
+		parent.countsAsOne = true;
+		parent.lineTotal = formatPrice( amount( 'line_total', ...all ) );
+		parent.lineSubtotal = formatPrice( amount( 'line_subtotal', ...all ) );
+		parent.unitPrice = formatPrice( amount( 'line_subtotal', ...all ) / parent.quantity );
+	}
+	if ( contents.size ) cart.items = cart.items.filter( i => ! contents.has( shown.get( i.parentKey ) ) );
+	return cart;
 }
 
 /**
@@ -179,7 +221,7 @@ function normalizeCart( raw ) {
 		cart = fn( cart, raw );
 	}
 
-	return cart;
+	return nestContents( cart, raw );
 }
 
 // ── State ───────────────────────────────────────────────────────
@@ -512,7 +554,7 @@ export async function removeItem( key, { trigger = null } = {} ) {
 		const item = draft.items.find( i => i.key === key );
 		if ( ! item ) return;
 		draft.items = draft.items.filter( i => i !== item );
-		draft.itemCount -= item.quantity + item.children.reduce( ( s, c ) => s + c.quantity, 0 );
+		draft.itemCount -= item.quantity + ( item.countsAsOne ? 0 : item.children.reduce( ( s, c ) => s + c.quantity, 0 ) );
 	} );
 	publish();
 

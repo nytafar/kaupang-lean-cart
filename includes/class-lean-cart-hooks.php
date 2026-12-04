@@ -106,7 +106,7 @@ class Lean_Cart_Hooks {
 		$seed['totals'] = $keep( $cart['totals'] ?? [], [ 'total_items', 'total_items_tax', 'total_price', 'total_tax', 'total_shipping', 'total_shipping_tax' ] );
 		$seed['items']  = array_map(
 			static function ( $item ) use ( $keep ) {
-				$line           = $keep( $item, [ 'key', 'id', 'type', 'name', 'quantity', 'quantity_limits', 'permalink', 'variation', 'item_data', 'extensions' ] );
+				$line           = $keep( $item, [ 'key', 'parent_item_key', 'id', 'type', 'name', 'quantity', 'quantity_limits', 'permalink', 'variation', 'item_data', 'extensions' ] );
 				$line['prices'] = $keep( $item['prices'] ?? [], [ 'price' ] );
 				$line['totals'] = $keep( $item['totals'] ?? [], [ 'line_subtotal', 'line_subtotal_tax', 'line_total', 'line_total_tax' ] );
 				$line['images'] = empty( $item['images'] ) ? [] : [ $keep( current( $item['images'] ), [ 'src', 'thumbnail', 'srcset', 'alt' ] ) ];

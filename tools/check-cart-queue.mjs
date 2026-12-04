@@ -61,7 +61,8 @@ setLocks( undefined );
 // plan: true makes it a kaupang-subscriptions plan product, on `rhythm` (absent or '0' = one-time),
 // joining the customer's package with `every` when that is set. A one-time line answers
 // { recurring: false } as kaupang-subscriptions does today; offers: true adds its options
-// (the shape kaupang-subscriptions#68 asks for).
+// (the shape kaupang-subscriptions#68 asks for). parent: the key of the line this one is inside, as
+// WooCommerce 11.3 sends it (parent_item_key; absent on the other lines, as on an older WooCommerce).
 const PLAN_OPTIONS = [ 'week-2', 'week-4' ].map( key => ( { key, unit: 'week', count: Number( key.slice( 5 ) ), label: `Hver ${ key.slice( 5 ) }. uke`, discount_pct: 10, price: 17820, list_price: 19800 } ) );
 const planData = ( line ) => line.rhythm && line.rhythm !== '0'
 	? { recurring: true, rhythm: line.rhythm, label: `Hver ${ line.rhythm.slice( 5 ) }. uke`, discount_pct: 10, one_time_price: 19800, options: PLAN_OPTIONS, into_package: !! line.every, every: line.every || 1 }
@@ -73,7 +74,7 @@ function fakeServer( items, { latency = () => 50, fail = () => null, hang = () =
 	const srv = { cart: items, coupons: [], inFlight: 0, maxInFlight: 0, log: [] };
 	const raw = ( cart, coupons ) => ( {
 		items: cart.flatMap( i => [
-			{ key: i.key, id: i.id, name: i.key, quantity: i.quantity, prices: { price: '100' }, totals: i.totals || {},
+			{ key: i.key, id: i.id, name: i.key, quantity: i.quantity, prices: { price: '100' }, totals: i.totals || {}, parent_item_key: i.parent, variation: i.variation,
 				extensions: i.children ? { mix_and_match: { child_items: i.children.map( c => c.key ) } } : i.plan ? { 'kaupang-subscriptions': planData( i ) } : {} },
 			...( i.children || [] ).map( c => ( { key: c.key, id: c.id, name: c.key, quantity: c.quantity, prices: { price: '0' }, totals: {},
 				extensions: { mix_and_match: { container: i.key } } } ) ),
@@ -120,7 +121,7 @@ function fakeServer( items, { latency = () => 50, fail = () => null, hang = () =
 				if ( ! line ) return reply( 409, { code: 'woocommerce_rest_cart_invalid_key', message: 'gone', data: { cart: raw( srv.cart, srv.coupons ) } } );
 				line.quantity = data.quantity;
 			} else if ( route === 'cart/remove-item' ) {
-				cart.splice( cart.findIndex( i => i.key === data.key ), 1 );
+				cart.splice( 0, Infinity, ...cart.filter( i => i.key !== data.key && i.parent !== data.key ) );
 			} else if ( route === 'cart/extensions' ) {
 				// kaupang-subscriptions' set_plan: the line's data changes, and with it its key.
 				const line = cart.find( i => i.key === data.data?.key );
@@ -352,6 +353,56 @@ await scenario( 'Mix-and-Match box: nested state, optimistic removal counts its 
 	ok( commits.at( -1 ).itemCount === 1 && lines( commits.at( -1 ).items ) === 'a=1', `optimistic state is a=1, count 1 (got ${ lines( commits.at( -1 ).items ) } / ${ commits.at( -1 ).itemCount })` );
 	await settles( p );
 	ok( lines( srv.cart ) === 'a=1' && store.getState().itemCount === 1, `server is a=1 and the count is 1 (got ${ lines( srv.cart ) } / ${ store.getState().itemCount })` );
+} );
+
+// A bundle whose line costs nothing itself: its contents carry the price, here with a coupon on them.
+const BUNDLE = [
+	{ key: 'p', id: 1, quantity: 2, totals: { line_subtotal: '0', line_subtotal_tax: '0', line_total: '0', line_total_tax: '0' } },
+	{ key: 'p1', id: 2, quantity: 2, parent: 'p', variation: [ { attribute: 'Farge', value: 'Hvit' } ], totals: { line_subtotal: '7600', line_subtotal_tax: '1900', line_total: '6840', line_total_tax: '1710' } },
+	{ key: 'p2', id: 3, quantity: 4, parent: 'p', totals: { line_subtotal: '7739', line_subtotal_tax: '1161', line_total: '6965', line_total_tax: '1045' } },
+	{ key: 'a', id: 4, quantity: 1 },
+];
+
+await scenario( "parent_item_key: contents nest under their parent, which has the whole price and counts as itself", async () => {
+	const srv = fakeServer( structuredClone( BUNDLE ) );
+	const { store, commits } = await freshStore();
+	await store.fetchCart();
+	const state = store.getState();
+	const p = state.items.find( i => i.key === 'p' );
+	ok( lines( state.items ) === 'a=1,p=2' && p.children.map( c => c.key ).join() === 'p1,p2' && state.itemCount === 3, `lines a and p, p holds p1,p2, count 3 (got ${ lines( state.items ) } / ${ p?.children.map( c => c.key ) } / ${ state.itemCount })` );
+	ok( p.lineSubtotal === store.formatPrice( 18400 ) && p.lineTotal === store.formatPrice( 16560 ), `p shows its contents' sum, before and after coupons (got ${ p.lineSubtotal } / ${ p.lineTotal })` );
+	ok( p.children[ 0 ].title === 'p1, Hvit', `a content line's title names its variant (got ${ p.children[ 0 ].title })` );
+	const ui = await import( pathToFileURL( path.join( jsDir, 'cart-ui.js' ) ).href );
+	const inside = ui.renderItem( p ).split( 'cart-children' )[ 1 ];
+	ok( inside.includes( 'p2' ) && ! /data-cart-action|cart-item-price|<a /.test( inside ), 'a content line has no price, control or link' );
+	const more = store.changeQuantity( 'p', 1 );
+	ok( commits.at( -1 ).itemCount === 4, `optimistic + on the parent: count 4 (got ${ commits.at( -1 ).itemCount })` );
+	await settles( more );
+	const gone = store.removeItem( 'p' );
+	ok( lines( commits.at( -1 ).items ) === 'a=1' && commits.at( -1 ).itemCount === 1, `optimistic removal takes the contents, count 1 (got ${ lines( commits.at( -1 ).items ) } / ${ commits.at( -1 ).itemCount })` );
+	await settles( gone );
+	ok( lines( srv.cart ) === 'a=1' && store.getState().itemCount === 1, `server is a=1, count 1 (got ${ lines( srv.cart ) } / ${ store.getState().itemCount })` );
+} );
+
+await scenario( 'parent_item_key: what a module has nested is left alone, and no line is lost', async () => {
+	fakeServer( structuredClone( BUNDLE ) );
+	const { store } = await freshStore();
+	// As the Mix-and-Match module and myrvann's packages do it.
+	store.addCartNormalizer( ( cart ) => {
+		const p = cart.items.find( i => i.key === 'p' );
+		p.lineTotal = 'own';
+		p.children = cart.items.filter( i => /^p./.test( i.key ) );
+		cart.items = cart.items.filter( i => ! p.children.includes( i ) );
+		return cart;
+	} );
+	await store.fetchCart();
+	const p = store.getState().items.find( i => i.key === 'p' );
+	ok( p.children.map( c => c.key ).join() === 'p1,p2' && p.lineTotal === 'own' && store.getState().itemCount === 9, `nested once, the module's price and count stand (got ${ p.children.map( c => c.key ) } / ${ p.lineTotal } / ${ store.getState().itemCount })` );
+
+	fakeServer( [ { key: 'p', id: 1, quantity: 1 }, { key: 'c', id: 2, quantity: 1, parent: 'p' }, { key: 'cc', id: 3, quantity: 1, parent: 'c' }, { key: 'x', id: 4, quantity: 1, parent: 'gone' } ] );
+	const { store: other } = await freshStore();
+	await other.fetchCart();
+	ok( lines( other.getState().items ) === 'cc=1,p=1,x=1', `a line inside a content line, or with an unknown parent, stays a line (got ${ lines( other.getState().items ) })` );
 } );
 
 await scenario( 'event contract: order, and one error per failed write', async () => {

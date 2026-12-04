@@ -4,6 +4,9 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 
 ## [Unreleased]
 
+### Added
+- Contents of a bundle are shown inside it from WooCommerce's own `parent_item_key` on the Store API cart item (WooCommerce 11.3+), whichever plugin sends it: the bundle shows the whole price and counts as one item, its contents have no price or controls. Mix and Match boxes are as before.
+
 ## [0.3.2] - 2026-12-04
 
 ### Fixed
