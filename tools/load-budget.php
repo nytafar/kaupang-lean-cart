@@ -5,7 +5,7 @@ return [
 	'autoload' => [],
 	'pages'    => [
 		// Main, Lean_Cart, Assets, Hooks, Notices, plus one class per active extension plugin
-		// (staging: Subscriptions, Mix and Match, All Products for Subscriptions, kaupang-subscriptions).
+		// (staging: Subscriptions, All Products for Subscriptions, kaupang-subscriptions) and the nb_NO catalogue.
 		'*'             => [ 'files' => 9, 'handles' => [], 'modules' => [ '@kaupang/lean-cart/init' ] ],
 		// The order review's lines show with the page, so the stylesheet is in <head>.
 		'checkout'      => [ 'handles' => [ 'kaupang-lean-cart-styles' ] ],

@@ -1783,6 +1783,31 @@ await scenario( 'drawer: the items are busy while the cart is read, and no longe
 	}
 } );
 
+await scenario( 'edit_url: a line links to where it can be changed, only a URL of this shop, never a content line', async () => {
+	const was = globalThis.location;
+	const config = window.leanCartConfig;
+	globalThis.location = new URL( 'https://shop.test/kassen/' );
+	window.leanCartConfig = { ...config, i18n: { edit: 'Endre' } };
+	try {
+		const ui = await import( pathToFileURL( path.join( jsDir, 'cart-ui.js' ) ).href + '?edit' );
+		const { store } = await freshStore();
+		const line = ( key, url, more = {} ) => ( { key, id: 1, name: 'Te', quantity: 1, prices: {}, totals: {}, extensions: { other: null, some_plugin: { edit_url: url } }, ...more } );
+		const url = 'https://shop.test/produkt/te/?bundle=abc&x="1';
+		const refused = [ '', null, 1, 'https://evil.test/', 'http://shop.test/', '//evil.test/', 'javascript:alert(1)', 'https://shop.test.evil.test/', 'blob:https://shop.test/1' ];
+		store.seed( { items: [ line( 'a', url ), line( 'c', url, { parent_item_key: 'a' } ), line( 'none', url, { extensions: [] } ), ...refused.map( ( u, n ) => line( 'r' + n, u ) ) ], totals: {} } );
+		const { items } = store.getState();
+		const html = ui.renderItem( items[ 0 ] );
+		const link = html.match( /<a [^>]*class="cart-item-edit"[^>]*>[^<]*<\/a>/g ) || [];
+		ok( link.length === 1 && link[ 0 ].includes( 'href="https://shop.test/produkt/te/?bundle=abc&amp;x=%221"' ) && link[ 0 ].endsWith( '>Endre</a>' ), `one link on the parent, none on its content line (got ${ link.join( ' ' ) || 'none' })` );
+		const shown = items.slice( 1 ).filter( i => ui.renderItem( i ).includes( 'cart-item-edit' ) );
+		ok( items.length === 2 + refused.length && ! shown.length, `no link without the URL, or for another origin or scheme (got ${ shown.map( i => i.key ).join() || 'none' })` );
+		ok( ui.focusTarget( { key: 'a', action: 'edit', index: 0 }, items ).action === 'edit', 'a repaint keeps focus on the link' );
+	} finally {
+		globalThis.location = was;
+		window.leanCartConfig = config;
+	}
+} );
+
 await scenario( 'drawer: focus stays on the control used across a repaint; an error shows only where focus is', async () => {
 	await freshStore();
 	const items = fakeList();

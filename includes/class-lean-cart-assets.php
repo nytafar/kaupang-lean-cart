@@ -193,6 +193,8 @@ class Lean_Cart_Assets {
 				'item'         => __( 'vare', 'kaupang-lean-cart' ),
 				'items'        => __( 'varer', 'kaupang-lean-cart' ),
 				'remove'       => __( 'Fjern', 'kaupang-lean-cart' ),
+				/* translators: link on a cart line, to the page where its choices can be changed */
+				'edit'         => __( 'Edit', 'kaupang-lean-cart' ),
 				'subtotal'     => __( 'Delsum', 'kaupang-lean-cart' ),
 				'total'        => __( 'Totalt', 'kaupang-lean-cart' ),
 				'shipping'     => __( 'Frakt', 'kaupang-lean-cart' ),

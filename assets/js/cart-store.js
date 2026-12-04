@@ -105,6 +105,19 @@ function decodeEntities( s ) {
 const amount = ( field, ...lines ) => lines.reduce( ( sum, { totals } ) =>
 	sum + parseInt( totals?.[ field ] || 0, 10 ) + parseInt( totals?.[ field + '_tax' ] || 0, 10 ), 0 );
 
+/** The first `edit_url` in an item's extensions, whichever plugin sends it, if it is an absolute URL of this origin; else null. */
+function editUrl( extensions ) {
+	for ( const ext of Object.values( extensions || {} ) ) {
+		try {
+			const url = new URL( ext.edit_url );
+			if ( /^https?:$/.test( url.protocol ) && url.origin === location.origin ) return url.href;
+		} catch ( _ ) {
+			// No URL here.
+		}
+	}
+	return null;
+}
+
 /**
  * Normalize a raw Store API cart item into the lean-cart display model.
  */
@@ -125,6 +138,7 @@ function normalizeItem( raw ) {
 		// ponytail: incl. tax like every Lean Cart price; a shop displaying cart prices excl. tax would need the display mode here.
 		lineSubtotal:   formatPrice( amount( 'line_subtotal', raw ) ),
 		permalink:      raw.permalink || '',
+		editUrl:        editUrl( raw.extensions ),
 		badges:         [],
 		children:       [],
 		isChild:        false,

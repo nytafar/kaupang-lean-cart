@@ -144,6 +144,20 @@
 	color: var(--lc-text-muted);
 }
 
+.lean-cart .cart-item-edit {
+	align-self: flex-start;
+	padding-block: 4px; /* a 24px target */
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--lc-text-muted);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.lean-cart .cart-item-edit:hover {
+	color: var(--lc-text);
+}
+
 /* The badge and the plan choice share a row. */
 .lean-cart .cart-item-plan-row {
 	display: flex;

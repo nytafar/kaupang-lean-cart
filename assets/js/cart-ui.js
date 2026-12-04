@@ -86,6 +86,11 @@ export function renderItem( item, price = item.lineTotal ) {
 		? `<span class="cart-item-subscription-note">${esc( item.subscriptionNote )}</span>`
 		: '';
 
+	const editLabel = i18n.edit || 'Endre'; // a cached page may carry a config from before this string
+	const edit = item.editUrl
+		? `<a href="${esc( item.editUrl )}" class="cart-item-edit" data-cart-action="edit" aria-label="${esc( `${ editLabel } ${ item.title }` )}">${esc( editLabel )}</a>`
+		: '';
+
 	const plan = renderPlanChoice( item );
 
 	const children = item.children.length
@@ -108,6 +113,7 @@ export function renderItem( item, price = item.lineTotal ) {
 				${ plan ? `<div class="cart-item-plan-row">${ badges }${ plan }</div>` : badges }
 				${ subSummary }
 				${ subNote }
+				${ edit }
 			</div>
 			<div class="cart-item-actions">
 				<div class="quantity-control">
@@ -157,7 +163,7 @@ function renderChildItem( child ) {
 
 // ── Painting a list of lines, keeping focus ─────────────────────
 
-const CONTROL = { increase: '[data-cart-action="increase"]', decrease: '[data-cart-action="decrease"]', remove: '[data-cart-action="remove"]', plan: '[data-cart-action="plan"]', title: '.cart-item-title' };
+const CONTROL = { increase: '[data-cart-action="increase"]', decrease: '[data-cart-action="decrease"]', remove: '[data-cart-action="remove"]', plan: '[data-cart-action="plan"]', edit: '[data-cart-action="edit"]', title: '.cart-item-title' };
 
 /**
  * Where focus goes after the lines re-render, given the control that had it
@@ -174,7 +180,7 @@ export function focusTarget( had, items ) {
 		return next ? { key: next.key, action: had.action === 'plan' && next.planChoice?.options?.length ? 'plan' : 'remove' } : null;
 	}
 	const { minimum, maximum } = item.quantityLimits;
-	const enabled = { decrease: item.quantity > ( minimum || 1 ), increase: item.quantity < ( maximum || 9999 ), remove: true, title: true, plan: !! item.planChoice?.options?.length };
+	const enabled = { decrease: item.quantity > ( minimum || 1 ), increase: item.quantity < ( maximum || 9999 ), remove: true, title: true, plan: !! item.planChoice?.options?.length, edit: !! item.editUrl };
 	const action = [ had.action, had.action === 'increase' ? 'decrease' : 'increase', 'remove' ].find( a => enabled[ a ] );
 	return { key: item.key, action };
 }

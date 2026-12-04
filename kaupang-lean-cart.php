@@ -7,6 +7,7 @@
  * Author:      Lasse Jellum
  * Author URI:  https://jellum.net
  * Text Domain: kaupang-lean-cart
+ * Domain Path: /languages
  * Requires PHP: 8.0
  * Requires at least: 6.0
  * Requires Plugins: woocommerce
@@ -41,6 +42,7 @@ add_action( 'plugins_loaded', function () {
 		return;
 	}
 
+	load_plugin_textdomain( 'kaupang-lean-cart', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 	require_once KAUPANG_LEAN_CART_PATH . 'includes/class-lean-cart.php';
 	Lean_Cart::get_instance();
 } );

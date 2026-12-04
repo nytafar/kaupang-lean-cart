@@ -1,0 +1,2 @@
+<?php
+return ['domain'=>'kaupang-lean-cart','plural-forms'=>'nplurals=2; plural=(n != 1);','language'=>'nb_NO','project-id-version'=>'Kaupang Lean Cart 0.3.2','pot-creation-date'=>'2026-12-04T23:45:46+00:00','po-revision-date'=>'YEAR-MO-DA HO:MI+ZONE','x-generator'=>'WP-CLI 2.12.0','messages'=>['Edit'=>'Endre']];
