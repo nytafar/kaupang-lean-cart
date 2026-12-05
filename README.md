@@ -14,7 +14,7 @@ Lean Cart takes a different approach:
 
 - **Store API native** — reads and writes cart state through `wc/store/v1/`, the same API that powers WooCommerce Blocks and the Checkout Block. No admin-ajax, no `wc-ajax`, no fragments.
 - **Vanilla ES modules** — zero dependencies, no build step, no jQuery. Ships as WordPress core script modules: core prints the one import map, versions each file and preloads the static imports.
-- **Event-driven architecture** — the store emits `lean-cart:updated`, `lean-cart:open`, `lean-cart:error` events on `document`. Themes subscribe to render however they want.
+- **Event-driven architecture** — the store emits `lean-cart:updated`, `lean-cart:open`, `lean-cart:error`, `lean-cart:item-added`, `lean-cart:item-removed`, `lean-cart:loading` and `lean-cart:loaded` events on `document` (`window.leanCart.close()` dispatches `lean-cart:close`). Themes subscribe to render however they want.
 - **Cold-fetch guard** — skips the initial cart fetch entirely for visitors without a WooCommerce session cookie. First-time visitors pay zero cart overhead.
 - **Optimistic UI, serialised writes** — quantity changes, additions, and removals update the UI instantly. Every Store API call goes through one queue, so writes reach the server one at a time and in order (WooCommerce saves the cart session whole, so overlapping writes lose updates). The state is the server's latest answer with pending changes replayed on top, and a failed write rolls back to the server's real cart.
 - **Skeleton CSS with theme tokens** — ships a functional layout that maps to CSS custom properties. Themes override visuals; the plugin handles structure.
@@ -123,6 +123,21 @@ What the cart reads from any plugin, with no module of its own here. Renaming on
 |---|---|---|
 | `parent_item_key` | Store API cart item (WooCommerce 11.3+) | WooCommerce's own: the cart key of the line this one is inside, set with its filter `woocommerce_store_api_cart_item_parent_item_key`. The line is shown inside its parent with its name, variant and quantity; no price, quantity control or remove link. The parent shows what it and its contents cost together (`totals`, incl. VAT), so a bundle sends no price of its own, and is counted without its contents. One level: a line inside a content line stays a line of its own. Lines a module's cart normalizer has nested already (Mix and Match) keep that module's price and count. Without the key nothing happens |
 | `extensions[<any namespace>].edit_url` | Store API cart item | Where the line can be changed: an absolute http(s) URL of the shop's own origin (anything else is ignored). The line shows a link to it, "Endre" (`i18n.edit`), in the drawer and the checkout lines; never on a line shown inside another |
+
+### PHP hooks
+
+| Hook | Kind | Purpose |
+|---|---|---|
+| `kaupang/lean-cart/config` | filter | The config passed to the JS (core's script module data) |
+| `kaupang/lean-cart/i18n` | filter | The cart's strings |
+| `kaupang/lean-cart/disable_styles` | filter | `true` keeps `lean-cart.css` off every page |
+| `kaupang/lean-cart/checkout_lines` | filter | `false` keeps WooCommerce's own rows in the shortcode checkout's order review |
+| `kaupang/lean-cart/show_variation_labels` | filter | `true` prints the attribute name before each variation value on a line (default `false`) |
+| `kaupang/lean-cart/live_notices` | filter | Pages where WooCommerce notices print normally, not inside `<noscript>` |
+| `kaupang/lean-cart/notice_cookie` | filter | Name of the pending-notice cookie (default `lc_notice`) |
+| `kaupang/lean-cart/apfs_scheme_description` | filter | The cadence text of an All Products for Subscriptions line (`$description, $scheme_key, $cart_item`) |
+| `kaupang/lean-cart/enqueue_scripts` | action | After the cart's script modules are enqueued |
+| `kaupang/lean-cart/loaded` | action | After Lean Cart and its extension modules have loaded |
 
 ## Load map
 
