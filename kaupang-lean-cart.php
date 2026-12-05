@@ -9,10 +9,10 @@
  * Text Domain: kaupang-lean-cart
  * Domain Path: /languages
  * Requires PHP: 8.0
- * Requires at least: 6.0
+ * Requires at least: 6.7
  * Requires Plugins: woocommerce
- * WC requires at least: 8.0
- * WC tested up to: 11.1
+ * WC requires at least: 10.0
+ * WC tested up to: 11.3
  * License: GPL-2.0-or-later
  *
  * @package Kaupang\LeanCart

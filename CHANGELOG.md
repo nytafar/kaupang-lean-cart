@@ -4,6 +4,9 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 
 ## [Unreleased]
 
+### Changed
+- The plugin header states what the code needs: WordPress 6.7 (the config reaches the script modules through core's `script_module_data_` filter, new in 6.7; before 6.5 there are no script modules at all) and WooCommerce 10.0 (the checkout's cart seed is written and checked for 10.x and 11.x); tested up to WooCommerce 11.3. It said WordPress 6.0 and WooCommerce 8.0.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added

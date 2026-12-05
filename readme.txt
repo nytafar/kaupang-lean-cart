@@ -1,7 +1,7 @@
 === Kaupang Lean Cart ===
 Contributors: lassejellum
 Tags: woocommerce, store-api, cart, mini-cart, developer-friendly
-Requires at least: 6.0
+Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
 Stable tag: 0.4.0
