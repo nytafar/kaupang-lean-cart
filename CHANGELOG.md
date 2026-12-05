@@ -4,6 +4,8 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
 ### Added
 - Contents of a bundle are shown inside it from WooCommerce's own `parent_item_key` on the Store API cart item (WooCommerce 11.3+), whichever plugin sends it: the bundle shows the whole price and counts as one item, its contents have no price or controls. Mix and Match boxes are as before.
 - A cart line can carry a link to where it can be changed ("Endre"), in the drawer and the checkout lines: any plugin sends `edit_url` in its Store API cart item data.

@@ -4,7 +4,7 @@ Tags: woocommerce, store-api, cart, mini-cart, developer-friendly
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.3.2
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -220,6 +220,16 @@ Create a PHP module class in `includes/modules/` that hooks into `kaupang/lean-c
 No screenshots. Lean Cart is a headless cart layer with no admin interface — all visual output is controlled by your theme.
 
 == Changelog ==
+
+= 0.4.0 – 2026-12-05 =
+
+**Added**
+* Contents of a bundle are shown inside it from WooCommerce's own `parent_item_key` on the Store API cart item (WooCommerce 11.3+), whichever plugin sends it: the bundle shows the whole price and counts as one item, its contents have no price or controls. Mix and Match boxes are as before.
+* A cart line can carry a link to where it can be changed ("Endre"), in the drawer and the checkout lines: any plugin sends `edit_url` in its Store API cart item data.
+* `languages/` with a Norwegian catalogue, for new strings with an English source.
+
+**Fixed**
+* The cart drawer's item list no longer stays marked as busy (`aria-busy`) after the cart has been read, which could keep screen readers from announcing changes; the loading indicator is hidden after a failed read too. New event `lean-cart:loaded`.
 
 = 0.3.2 – 2026-12-04 =
 
