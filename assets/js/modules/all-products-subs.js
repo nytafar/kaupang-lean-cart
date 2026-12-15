@@ -35,8 +35,8 @@ export function init( store ) {
 			if ( ext.scheme_description ) {
 				item.subscriptionSummary = item.subscriptionSummary || ext.scheme_description;
 			}
-			if ( ! item.badges.includes( config.i18n?.purchaseSubscribe || 'Abonnement' ) ) {
-				item.badges.push( config.i18n?.purchaseSubscribe || 'Abonnement' );
+			if ( ! item.badges.includes( config.i18n?.purchaseSubscribe || 'Subscription' ) ) {
+				item.badges.push( config.i18n?.purchaseSubscribe || 'Subscription' );
 			}
 		} else {
 			item.purchaseMode = 'one-time';

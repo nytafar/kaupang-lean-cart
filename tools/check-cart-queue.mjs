@@ -28,7 +28,13 @@ window.leanCartConfig = {
 	nonce: 'n',
 	// staging.myrvann.no's (Lean_Cart_Assets::price_format()): left_space, trim zeros on.
 	currency: { code: 'NOK', symbol: 'kr', minorUnit: 2, decimals: 2, decimalSeparator: ',', thousandSeparator: ' ', prefix: 'kr\u00a0', suffix: '', trimZeros: true },
-	i18n: {},
+	// What a nb_NO page's config carries (Lean_Cart_Assets::build_config() and the modules, from languages/): the JS
+	// itself has only English fallbacks.
+	i18n: {
+		lineQuantity: '%1$s, antall %2$s', lineRemoved: '%s er fjernet', subscription: 'Abonnement', planChoice: 'Kjøp',
+		oneTime: 'Engangskjøp', joinsPackage: 'Blir med i pakken din, %s', everyDelivery: 'hver levering',
+		everyOther: 'annenhver levering', everyNth: 'hver %d. levering',
+	},
 };
 
 // The modules import each other by the ids WordPress maps (@kaupang/lean-cart/<name>); resolve them to the files.

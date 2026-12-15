@@ -86,7 +86,7 @@ export function renderItem( item, price = item.lineTotal ) {
 		? `<span class="cart-item-subscription-note">${esc( item.subscriptionNote )}</span>`
 		: '';
 
-	const editLabel = i18n.edit || 'Endre'; // a cached page may carry a config from before this string
+	const editLabel = i18n.edit || 'Edit'; // a cached page may carry a config from before this string
 	const edit = item.editUrl
 		? `<a href="${esc( item.editUrl )}" class="cart-item-edit" data-cart-action="edit" aria-label="${esc( `${ editLabel } ${ item.title }` )}">${esc( editLabel )}</a>`
 		: '';
@@ -117,9 +117,9 @@ export function renderItem( item, price = item.lineTotal ) {
 			</div>
 			<div class="cart-item-actions">
 				<div class="quantity-control">
-					<button type="button" data-cart-action="decrease" aria-label="${esc( `Reduser antall ${ item.title }` ) }"${ canDecrease ? busy : ' disabled' }>&minus;</button>
-					<span data-cart-quantity aria-label="Antall">${ item.quantity }</span>
-					<button type="button" data-cart-action="increase" aria-label="${esc( `Øk antall ${ item.title }` ) }"${ canIncrease ? busy : ' disabled' }>&plus;</button>
+					<button type="button" data-cart-action="decrease" aria-label="${esc( ( i18n.decreaseQuantity || 'Decrease quantity of %s' ).replace( '%s', () => item.title ) ) }"${ canDecrease ? busy : ' disabled' }>&minus;</button>
+					<span data-cart-quantity aria-label="${esc( i18n.quantity || 'Quantity' )}">${ item.quantity }</span>
+					<button type="button" data-cart-action="increase" aria-label="${esc( ( i18n.increaseQuantity || 'Increase quantity of %s' ).replace( '%s', () => item.title ) ) }"${ canIncrease ? busy : ' disabled' }>&plus;</button>
 				</div>
 				<span class="cart-item-price">${esc( price ) }</span>
 				<button type="button" class="cart-item-remove" data-cart-action="remove" aria-label="${esc( i18n.remove + ' ' + item.title ) }"${ busy }>
@@ -218,12 +218,12 @@ function renderRecurringTotals( recurringTotals = [] ) {
 		<div class="cart-recurring-totals">
 			${ recurringTotals.map( total => `
 				<div class="totals-row totals-row--recurring">
-					<span class="totals-label">${esc( i18n.recurringTotal || 'Fornyes' )}</span>
+					<span class="totals-label">${esc( i18n.recurringTotal || 'Renews' )}</span>
 					<span class="totals-value">${esc( total.total )}</span>
 				</div>
 				${ total.nextPaymentDate ? `
 					<div class="totals-row totals-row--meta">
-						<span class="totals-label">${esc( i18n.nextPayment || 'Neste betaling' )}</span>
+						<span class="totals-label">${esc( i18n.nextPayment || 'Next payment' )}</span>
 						<span class="totals-value">${esc( total.nextPaymentDate )}</span>
 					</div>
 				` : '' }

@@ -37,7 +37,7 @@ export function init( store ) {
 
 		item.type = 'sublium-subscription';
 		item.purchaseMode = 'subscription';
-		item.badges.push( config.i18n?.subliumSubscription || 'Abonnement' );
+		item.badges.push( config.i18n?.subliumSubscription || 'Subscription' );
 
 		if ( ext.summary ) {
 			item.subscriptionSummary = ext.summary;
@@ -46,14 +46,14 @@ export function init( store ) {
 		if ( ext.signup_fee > 0 ) {
 			item.metaRows.push( {
 				key: 'sublium_signup_fee',
-				value: `${ config.i18n?.subliumSignupFee || 'Oppstartsavgift' }: ${ store.formatPrice( ext.signup_fee ) }`,
+				value: `${ config.i18n?.subliumSignupFee || 'Sign-up fee' }: ${ store.formatPrice( ext.signup_fee ) }`,
 			} );
 		}
 
 		if ( ext.trial_days > 0 ) {
 			item.metaRows.push( {
 				key: 'sublium_trial',
-				value: `${ config.i18n?.subliumTrial || 'Prøveperiode' }: ${ ext.trial_days }`,
+				value: `${ config.i18n?.subliumTrial || 'Trial period' }: ${ ext.trial_days }`,
 			} );
 		}
 

@@ -189,25 +189,31 @@ class Lean_Cart_Assets {
 			'imageSizes'   => '56px',
 			'modules'      => array_combine( self::EXTENSIONS, self::extensions() ),
 			'i18n'         => apply_filters( 'kaupang/lean-cart/i18n', [
-				'emptyCart'    => __( 'Handlekurven er tom', 'kaupang-lean-cart' ),
-				'item'         => __( 'vare', 'kaupang-lean-cart' ),
-				'items'        => __( 'varer', 'kaupang-lean-cart' ),
-				'remove'       => __( 'Fjern', 'kaupang-lean-cart' ),
+				'emptyCart'    => __( 'Your cart is empty', 'kaupang-lean-cart' ),
+				'item'         => __( 'item', 'kaupang-lean-cart' ),
+				'items'        => __( 'items', 'kaupang-lean-cart' ),
+				'remove'       => __( 'Remove', 'kaupang-lean-cart' ),
 				/* translators: link on a cart line, to the page where its choices can be changed */
 				'edit'         => __( 'Edit', 'kaupang-lean-cart' ),
-				'subtotal'     => __( 'Delsum', 'kaupang-lean-cart' ),
-				'total'        => __( 'Totalt', 'kaupang-lean-cart' ),
-				'shipping'     => __( 'Frakt', 'kaupang-lean-cart' ),
-				'freeShipping' => __( 'Gratis', 'kaupang-lean-cart' ),
+				'subtotal'     => __( 'Subtotal', 'kaupang-lean-cart' ),
+				'total'        => __( 'Total', 'kaupang-lean-cart' ),
+				'shipping'     => __( 'Shipping', 'kaupang-lean-cart' ),
+				'freeShipping' => __( 'Free', 'kaupang-lean-cart' ),
 				/* translators: shipping row before a shipping rate is chosen (no address yet) */
-				'shippingPending' => __( 'Beregnes i kassen', 'kaupang-lean-cart' ),
-				'updateError'  => __( 'Kunne ikke oppdatere', 'kaupang-lean-cart' ),
+				'shippingPending' => __( 'Calculated at checkout', 'kaupang-lean-cart' ),
+				'updateError'  => __( 'Could not update', 'kaupang-lean-cart' ),
 				/* translators: the classic checkout's order lines (screen reader name) */
-				'checkoutLines' => __( 'Varer i bestillingen', 'kaupang-lean-cart' ),
+				'checkoutLines' => __( 'Items in the order', 'kaupang-lean-cart' ),
 				/* translators: screen reader, after a quantity change: 1: product name, 2: new quantity */
-				'lineQuantity' => __( '%1$s, antall %2$s', 'kaupang-lean-cart' ),
+				'lineQuantity' => __( '%1$s, quantity %2$s', 'kaupang-lean-cart' ),
 				/* translators: screen reader, after a line was removed: product name */
-				'lineRemoved'  => __( '%s er fjernet', 'kaupang-lean-cart' ),
+				'lineRemoved'  => __( '%s has been removed', 'kaupang-lean-cart' ),
+				/* translators: screen reader, the cart line's minus button: product name */
+				'decreaseQuantity' => __( 'Decrease quantity of %s', 'kaupang-lean-cart' ),
+				/* translators: screen reader, the cart line's quantity */
+				'quantity'     => __( 'Quantity', 'kaupang-lean-cart' ),
+				/* translators: screen reader, the cart line's plus button: product name */
+				'increaseQuantity' => __( 'Increase quantity of %s', 'kaupang-lean-cart' ),
 			] ),
 		];
 

@@ -84,7 +84,7 @@ Lean Cart doesn't render a drawer, panel, or page. It hydrates mount points your
 <span data-lean-cart="label">0 items</span>
 ```
 
-The totals mount's shipping row follows the cart's shipping state (`state.shippingState`): `pending` while a package has no rate selected, as in a new session before the shopper has given an address (`i18n.shippingPending`, "Beregnes i kassen"; the total excludes shipping then), `free` for a selected rate costing 0 (`i18n.freeShipping`, "Gratis"), `paid` for the shipping total, and no row at all when nothing in the cart ships (`none`).
+The totals mount's shipping row follows the cart's shipping state (`state.shippingState`): `pending` while a package has no rate selected, as in a new session before the shopper has given an address (`i18n.shippingPending`, "Calculated at checkout"; the total excludes shipping then), `free` for a selected rate costing 0 (`i18n.freeShipping`, "Free"), `paid` for the shipping total, and no row at all when nothing in the cart ships (`none`).
 
 Amounts read as WooCommerce prints them (`kr 327`, `kr 1 813,20`): `formatPrice()` in `cart-store.js` (also `window.leanCart.store.formatPrice`) takes an amount in minor units, as the Store API gives it, and follows `config.currency`, which carries `wc_price()`'s own inputs (its `wc_price_args` filter, the currency position and separators, `woocommerce_price_trim_zeros`). The `raw_woocommerce_price` and `formatted_woocommerce_price` filters, which change the number itself, are not followed.
 
@@ -122,7 +122,7 @@ What the cart reads from any plugin, with no module of its own here. Renaming on
 | Seam | Kind | Purpose |
 |---|---|---|
 | `parent_item_key` | Store API cart item (WooCommerce 11.3+) | WooCommerce's own: the cart key of the line this one is inside, set with its filter `woocommerce_store_api_cart_item_parent_item_key`. The line is shown inside its parent with its name, variant and quantity; no price, quantity control or remove link. The parent shows what it and its contents cost together (`totals`, incl. VAT), so a bundle sends no price of its own, and is counted without its contents. One level: a line inside a content line stays a line of its own. Lines a module's cart normalizer has nested already (Mix and Match) keep that module's price and count. Without the key nothing happens |
-| `extensions[<any namespace>].edit_url` | Store API cart item | Where the line can be changed: an absolute http(s) URL of the shop's own origin (anything else is ignored). The line shows a link to it, "Endre" (`i18n.edit`), in the drawer and the checkout lines; never on a line shown inside another |
+| `extensions[<any namespace>].edit_url` | Store API cart item | Where the line can be changed: an absolute http(s) URL of the shop's own origin (anything else is ignored). The line shows a link to it, "Edit" (`i18n.edit`), in the drawer and the checkout lines; never on a line shown inside another |
 
 ### PHP hooks
 
@@ -287,6 +287,14 @@ Create a PHP module class in `includes/modules/` that hooks into `kaupang/lean-c
 ## Screenshots
 
 No screenshots. Lean Cart is a headless cart layer with no admin interface — all visual output is controlled by your theme.
+
+## Translations
+
+The source strings are English; the Norwegian is in `languages/kaupang-lean-cart-nb_NO.po`, compiled to `.mo` and
+`.l10n.php` (`wp i18n make-pot`, `update-po`, `make-mo`, `make-php`). The JS gets its strings from the config
+(`config.i18n`, `subscriptionPeriods`, `subscriptionIntervals`); its fallbacks for a config that lacks a key are the
+English sources. A new string also goes in the table in `tools/check.php`, which fails when a string under `nb_NO` is
+not what the table says or when Norwegian is left in the PHP or the JS.
 
 ## Changelog
 

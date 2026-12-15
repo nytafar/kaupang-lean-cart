@@ -21,13 +21,13 @@ class Lean_Cart_Sublium_Subscriptions {
 	}
 
 	public function extend_config( array $config ): array {
-		$config['i18n']['subliumSubscription'] = __( 'Abonnement', 'kaupang-lean-cart' );
+		$config['i18n']['subliumSubscription'] = __( 'Subscription', 'kaupang-lean-cart' );
 		// The cart's neutral recurring-totals rows (cart-ui.js renderRecurringTotals()).
-		$config['i18n']['recurringTotal']      = __( 'Fornyes', 'kaupang-lean-cart' );
-		$config['i18n']['subliumToday']        = __( 'Betales i dag', 'kaupang-lean-cart' );
-		$config['i18n']['nextPayment']         = __( 'Neste betaling', 'kaupang-lean-cart' );
-		$config['i18n']['subliumSignupFee']    = __( 'Oppstartsavgift', 'kaupang-lean-cart' );
-		$config['i18n']['subliumTrial']        = __( 'Prøveperiode', 'kaupang-lean-cart' );
+		$config['i18n']['recurringTotal']      = __( 'Renews', 'kaupang-lean-cart' );
+		$config['i18n']['subliumToday']        = __( 'Due today', 'kaupang-lean-cart' );
+		$config['i18n']['nextPayment']         = __( 'Next payment', 'kaupang-lean-cart' );
+		$config['i18n']['subliumSignupFee']    = __( 'Sign-up fee', 'kaupang-lean-cart' );
+		$config['i18n']['subliumTrial']        = __( 'Trial period', 'kaupang-lean-cart' );
 
 		return $config;
 	}

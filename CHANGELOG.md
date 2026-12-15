@@ -5,6 +5,7 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 ## [Unreleased]
 
 ### Changed
+- English source strings, the Norwegian from the `nb_NO` catalogue in `languages/` (kaupang-docs#50): the drawer, the checkout lines and every module's strings. The quantity buttons' and the quantity's screen-reader names, which were Norwegian in `cart-ui.js`, now come from the config (`i18n.decreaseQuantity`, `i18n.quantity`, `i18n.increaseQuantity`), and the JS fallbacks are the English sources. Under `nb_NO` the cart reads as before; `tools/check.php` holds every string to the before-list.
 - The plugin header states what the code needs: WordPress 6.7 (the config reaches the script modules through core's `script_module_data_` filter, new in 6.7; before 6.5 there are no script modules at all) and WooCommerce 10.0 (the checkout's cart seed is written and checked for 10.x and 11.x); tested up to WooCommerce 11.3. It said WordPress 6.0 and WooCommerce 8.0.
 
 ## [0.4.0] - 2026-12-05

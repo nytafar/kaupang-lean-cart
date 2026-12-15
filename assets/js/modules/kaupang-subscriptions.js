@@ -16,9 +16,9 @@ const NS = 'kaupang-subscriptions';
 
 export function init( store ) {
 	const t = config.i18n || {};
-	const every = ( n ) => n === 1 ? t.everyDelivery || 'hver levering'
-		: n === 2 ? t.everyOther || 'annenhver levering'
-		: ( t.everyNth || 'hver %d. levering' ).replace( '%d', n );
+	const every = ( n ) => n === 1 ? t.everyDelivery || 'every delivery'
+		: n === 2 ? t.everyOther || 'every other delivery'
+		: ( t.everyNth || 'every %d deliveries' ).replace( '%d', n );
 	const price = ( minor ) => Number.isFinite( minor ) ? store.formatPrice( minor ) : '';
 
 	store.addNormalizer( ( item, raw ) => {
@@ -28,10 +28,10 @@ export function init( store ) {
 
 		if ( ext.recurring ) {
 			item.purchaseMode = 'subscription';
-			item.badges.push( t.subscription || 'Abonnement' );
+			item.badges.push( t.subscription || 'Subscription' );
 			item.subscriptionSummary = ext.label || null;
 			if ( ext.into_package && ext.every > 0 ) {
-				item.subscriptionNote = ( t.joinsPackage || 'Blir med i pakken din, %s' ).replace( '%s', every( ext.every ) );
+				item.subscriptionNote = ( t.joinsPackage || 'Joins your package, %s' ).replace( '%s', every( ext.every ) );
 			}
 		} else if ( options.length ) {
 			item.purchaseMode = 'one-time';
@@ -40,9 +40,9 @@ export function init( store ) {
 		if ( options.length ) {
 			const choose = ( rhythm ) => ( { namespace: NS, data: { action: 'set_plan', key: item.key, rhythm } } );
 			item.planChoice = {
-				label: t.planChoice || 'Kjøp',
+				label: t.planChoice || 'Purchase',
 				options: [
-					{ label: t.oneTime || 'Engangskjøp', price: price( ext.one_time_price ), selected: ! ext.recurring, update: choose( '0' ) },
+					{ label: t.oneTime || 'One-time purchase', price: price( ext.one_time_price ), selected: ! ext.recurring, update: choose( '0' ) },
 					...options.map( o => ( { label: o.label, price: price( o.price ), selected: !! ext.recurring && o.key === ext.rhythm, update: choose( o.key ) } ) ),
 				],
 			};

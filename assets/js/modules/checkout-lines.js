@@ -31,7 +31,7 @@ export function init( store, $, { renderItem, paintLines, i18n } ) {
 	if ( ! list ) return;
 	const status = root.querySelector( '[data-lean-cart="checkout-status"]' );
 	const form = root.closest( 'form.checkout' );
-	list.setAttribute( 'aria-label', i18n.checkoutLines || 'Varer i bestillingen' );
+	list.setAttribute( 'aria-label', i18n.checkoutLines || 'Items in the order' );
 	let last = null;    // the state shown before this one
 	let asked = null;   // the summary control the shopper used last: { key, action, title }
 	let chased = false; // the last read triggered a refresh
@@ -48,8 +48,8 @@ export function init( store, $, { renderItem, paintLines, i18n } ) {
 		const item = state.items.find( i => i.key === asked.key );
 		// A remove that failed says nothing here: the error alert says it.
 		status.textContent = ! item
-			? format( i18n.lineRemoved || '%s er fjernet', asked.title )
-			: asked.action === 'remove' ? '' : format( i18n.lineQuantity || '%1$s, antall %2$s', item.title, item.quantity );
+			? format( i18n.lineRemoved || '%s has been removed', asked.title )
+			: asked.action === 'remove' ? '' : format( i18n.lineQuantity || '%1$s, quantity %2$s', item.title, item.quantity );
 		asked = null;
 	}
 

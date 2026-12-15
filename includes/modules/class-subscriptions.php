@@ -18,22 +18,22 @@ class Lean_Cart_Subscriptions {
 
 	public function extend_config( array $config ): array {
 		$config['subscriptionPeriods'] = [
-			'day'   => __( 'dag', 'kaupang-lean-cart' ),
-			'week'  => __( 'uke', 'kaupang-lean-cart' ),
-			'month' => __( 'måned', 'kaupang-lean-cart' ),
-			'year'  => __( 'år', 'kaupang-lean-cart' ),
+			'day'   => __( 'day', 'kaupang-lean-cart' ),
+			'week'  => __( 'week', 'kaupang-lean-cart' ),
+			'month' => __( 'month', 'kaupang-lean-cart' ),
+			'year'  => __( 'year', 'kaupang-lean-cart' ),
 		];
 
 		$config['subscriptionIntervals'] = [
-			/* translators: %s: period name (e.g., "måned") */
-			'singular' => __( 'Hver %s', 'kaupang-lean-cart' ),
+			/* translators: %s: period name (e.g., "month") */
+			'singular' => __( 'Every %s', 'kaupang-lean-cart' ),
 			/* translators: %1$d: interval number, %2$s: period name */
-			'plural'   => __( 'Hver %1$d. %2$s', 'kaupang-lean-cart' ),
+			'plural'   => __( 'Every %1$d %2$s', 'kaupang-lean-cart' ),
 		];
 
-		$config['i18n']['subscription']  = __( 'Abonnement', 'kaupang-lean-cart' );
-		$config['i18n']['signupFee']     = __( 'Oppstartsavgift', 'kaupang-lean-cart' );
-		$config['i18n']['freeTrial']     = __( 'Gratis prøveperiode', 'kaupang-lean-cart' );
+		$config['i18n']['subscription']  = __( 'Subscription', 'kaupang-lean-cart' );
+		$config['i18n']['signupFee']     = __( 'Sign-up fee', 'kaupang-lean-cart' );
+		$config['i18n']['freeTrial']     = __( 'Free trial', 'kaupang-lean-cart' );
 
 		return $config;
 	}

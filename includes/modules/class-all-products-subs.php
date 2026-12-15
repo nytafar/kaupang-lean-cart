@@ -19,8 +19,8 @@ class Lean_Cart_All_Products_Subs {
 	}
 
 	public function extend_config( array $config ): array {
-		$config['i18n']['purchaseOneTime']    = __( 'Engangskjøp', 'kaupang-lean-cart' );
-		$config['i18n']['purchaseSubscribe']  = __( 'Abonnement', 'kaupang-lean-cart' );
+		$config['i18n']['purchaseOneTime']    = __( 'One-time purchase', 'kaupang-lean-cart' );
+		$config['i18n']['purchaseSubscribe']  = __( 'Subscription', 'kaupang-lean-cart' );
 
 		return $config;
 	}
@@ -97,7 +97,7 @@ class Lean_Cart_All_Products_Subs {
 				$cadence = wcs_get_subscription_period_strings( (int) $scheme->get_interval(), $scheme->get_period() );
 
 				/* translators: %s: subscription cadence ("2. måned"), localized by Woo Subscriptions. */
-				$description = sprintf( __( 'Hver %s', 'kaupang-lean-cart' ), $cadence );
+				$description = sprintf( __( 'Every %s', 'kaupang-lean-cart' ), $cadence );
 			}
 		}
 

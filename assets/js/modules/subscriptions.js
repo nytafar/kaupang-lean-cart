@@ -16,9 +16,9 @@ function buildBillingSummary( ext ) {
 	const interval = parseInt( ext.billing_interval, 10 ) || 1;
 
 	if ( interval === 1 ) {
-		return ( intervals.singular || 'Hver %s' ).replace( '%s', period );
+		return ( intervals.singular || 'Every %s' ).replace( '%s', period );
 	}
-	return ( intervals.plural || 'Hver %1$d. %2$s' )
+	return ( intervals.plural || 'Every %1$d %2$s' )
 		.replace( '%1$d', interval )
 		.replace( '%2$s', period );
 }
@@ -30,14 +30,14 @@ export function init( store ) {
 
 		item.type = 'subscription';
 		item.subscriptionSummary = buildBillingSummary( ext );
-		item.badges.push( config.i18n?.subscription || 'Abonnement' );
+		item.badges.push( config.i18n?.subscription || 'Subscription' );
 
 		// Sign-up fee.
 		const signupFee = parseInt( ext.sign_up_fees || 0, 10 );
 		if ( signupFee > 0 ) {
 			item.metaRows.push( {
 				key: 'signup_fee',
-				value: `${ config.i18n?.signupFee || 'Oppstartsavgift' }: ${ store.formatPrice( signupFee ) }`,
+				value: `${ config.i18n?.signupFee || 'Sign-up fee' }: ${ store.formatPrice( signupFee ) }`,
 			} );
 		}
 
@@ -47,7 +47,7 @@ export function init( store ) {
 			const trialPeriod = ( config.subscriptionPeriods || {} )[ ext.trial_period ] || ext.trial_period;
 			item.metaRows.push( {
 				key: 'trial',
-				value: `${ config.i18n?.freeTrial || 'Gratis prøveperiode' }: ${ trialLength } ${ trialPeriod }`,
+				value: `${ config.i18n?.freeTrial || 'Free trial' }: ${ trialLength } ${ trialPeriod }`,
 			} );
 		}
 

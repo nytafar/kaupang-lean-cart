@@ -45,7 +45,7 @@ export function init( store ) {
 		if ( Array.isArray( ext.child_items ) && ext.child_items.length > 0 ) {
 			item.type = 'mix-and-match';
 			item.childKeys = ext.child_items;
-			item.badges.push( config.i18n?.mnmContainer || 'Sammensetning' );
+			item.badges.push( config.i18n?.mnmContainer || 'Selection' );
 		}
 
 		// Child: has a container reference.

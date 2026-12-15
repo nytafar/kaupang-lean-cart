@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T08:17:44+00:00\n"
+"POT-Creation-Date: 2026-12-15T00:21:11+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: kaupang-lean-cart\n"
@@ -40,19 +40,19 @@ msgid "https://jellum.net"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:192
-msgid "Handlekurven er tom"
+msgid "Your cart is empty"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:193
-msgid "vare"
+msgid "item"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:194
-msgid "varer"
+msgid "items"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:195
-msgid "Fjern"
+msgid "Remove"
 msgstr ""
 
 #. translators: link on a cart line, to the page where its choices can be changed
@@ -61,66 +61,83 @@ msgid "Edit"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:198
-msgid "Delsum"
+msgid "Subtotal"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:199
-msgid "Totalt"
+msgid "Total"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:200
-msgid "Frakt"
+msgid "Shipping"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:201
-msgid "Gratis"
+msgid "Free"
 msgstr ""
 
 #. translators: shipping row before a shipping rate is chosen (no address yet)
 #: includes/class-lean-cart-assets.php:203
-msgid "Beregnes i kassen"
+msgid "Calculated at checkout"
 msgstr ""
 
 #: includes/class-lean-cart-assets.php:204
-msgid "Kunne ikke oppdatere"
+msgid "Could not update"
 msgstr ""
 
 #. translators: the classic checkout's order lines (screen reader name)
 #: includes/class-lean-cart-assets.php:206
-msgid "Varer i bestillingen"
+msgid "Items in the order"
 msgstr ""
 
 #. translators: screen reader, after a quantity change: 1: product name, 2: new quantity
 #: includes/class-lean-cart-assets.php:208
 #, php-format
-msgid "%1$s, antall %2$s"
+msgid "%1$s, quantity %2$s"
 msgstr ""
 
 #. translators: screen reader, after a line was removed: product name
 #: includes/class-lean-cart-assets.php:210
 #, php-format
-msgid "%s er fjernet"
+msgid "%s has been removed"
+msgstr ""
+
+#. translators: screen reader, the cart line's minus button: product name
+#: includes/class-lean-cart-assets.php:212
+#, php-format
+msgid "Decrease quantity of %s"
+msgstr ""
+
+#. translators: screen reader, the cart line's quantity
+#: includes/class-lean-cart-assets.php:214
+msgid "Quantity"
+msgstr ""
+
+#. translators: screen reader, the cart line's plus button: product name
+#: includes/class-lean-cart-assets.php:216
+#, php-format
+msgid "Increase quantity of %s"
 msgstr ""
 
 #. translators: the plan choice's option for buying once
 #: includes/modules/class-all-products-subs.php:22
 #: includes/modules/class-kaupang-subscriptions.php:27
-msgid "Engangskjøp"
+msgid "One-time purchase"
 msgstr ""
 
 #: includes/modules/class-all-products-subs.php:23
 #: includes/modules/class-kaupang-subscriptions.php:23
 #: includes/modules/class-sublium-subscriptions.php:24
 #: includes/modules/class-subscriptions.php:34
-msgid "Abonnement"
+msgid "Subscription"
 msgstr ""
 
 #. translators: %s: subscription cadence ("2. måned"), localized by Woo Subscriptions.
-#. translators: %s: period name (e.g., "måned")
+#. translators: %s: period name (e.g., "month")
 #: includes/modules/class-all-products-subs.php:100
 #: includes/modules/class-subscriptions.php:29
 #, php-format
-msgid "Hver %s"
+msgid "Every %s"
 msgstr ""
 
 #: includes/modules/class-all-products-subs.php:117
@@ -137,27 +154,27 @@ msgstr ""
 
 #. translators: the name of a cart line's plan choice (screen reader, before the product name)
 #: includes/modules/class-kaupang-subscriptions.php:25
-msgid "Kjøp"
+msgid "Purchase"
 msgstr ""
 
-#. translators: a recurring cart line that joins the customer's package: %s is how often, e.g. "hver levering"
+#. translators: a recurring cart line that joins the customer's package: %s is how often, e.g. "every delivery"
 #: includes/modules/class-kaupang-subscriptions.php:29
 #, php-format
-msgid "Blir med i pakken din, %s"
+msgid "Joins your package, %s"
 msgstr ""
 
 #: includes/modules/class-kaupang-subscriptions.php:30
-msgid "hver levering"
+msgid "every delivery"
 msgstr ""
 
 #: includes/modules/class-kaupang-subscriptions.php:31
-msgid "annenhver levering"
+msgid "every other delivery"
 msgstr ""
 
 #. translators: %d: every n-th delivery (3 and up)
 #: includes/modules/class-kaupang-subscriptions.php:33
 #, php-format
-msgid "hver %d. levering"
+msgid "every %d deliveries"
 msgstr ""
 
 #: includes/modules/class-mix-and-match.php:56
@@ -165,33 +182,33 @@ msgid "Please choose your items before adding this product to the cart."
 msgstr ""
 
 #: includes/modules/class-mix-and-match.php:62
-msgid "Sammensetning"
+msgid "Selection"
 msgstr ""
 
 #: includes/modules/class-mix-and-match.php:63
 #, php-format
-msgid "%d valgt"
+msgid "%d chosen"
 msgstr ""
 
 #: includes/modules/class-sublium-subscriptions.php:26
-msgid "Fornyes"
+msgid "Renews"
 msgstr ""
 
 #: includes/modules/class-sublium-subscriptions.php:27
-msgid "Betales i dag"
+msgid "Due today"
 msgstr ""
 
 #: includes/modules/class-sublium-subscriptions.php:28
-msgid "Neste betaling"
+msgid "Next payment"
 msgstr ""
 
 #: includes/modules/class-sublium-subscriptions.php:29
 #: includes/modules/class-subscriptions.php:35
-msgid "Oppstartsavgift"
+msgid "Sign-up fee"
 msgstr ""
 
 #: includes/modules/class-sublium-subscriptions.php:30
-msgid "Prøveperiode"
+msgid "Trial period"
 msgstr ""
 
 #: includes/modules/class-sublium-subscriptions.php:129
@@ -243,27 +260,27 @@ msgid "Recurring totals for Sublium subscription groups."
 msgstr ""
 
 #: includes/modules/class-subscriptions.php:21
-msgid "dag"
+msgid "day"
 msgstr ""
 
 #: includes/modules/class-subscriptions.php:22
-msgid "uke"
+msgid "week"
 msgstr ""
 
 #: includes/modules/class-subscriptions.php:23
-msgid "måned"
+msgid "month"
 msgstr ""
 
 #: includes/modules/class-subscriptions.php:24
-msgid "år"
+msgid "year"
 msgstr ""
 
 #. translators: %1$d: interval number, %2$s: period name
 #: includes/modules/class-subscriptions.php:31
 #, php-format
-msgid "Hver %1$d. %2$s"
+msgid "Every %1$d %2$s"
 msgstr ""
 
 #: includes/modules/class-subscriptions.php:36
-msgid "Gratis prøveperiode"
+msgid "Free trial"
 msgstr ""

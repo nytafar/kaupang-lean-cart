@@ -59,8 +59,8 @@ class Lean_Cart_Mix_And_Match {
 	}
 
 	public function extend_config( array $config ): array {
-		$config['i18n']['mnmContainer']   = __( 'Sammensetning', 'kaupang-lean-cart' );
-		$config['i18n']['mnmItemsSelected'] = __( '%d valgt', 'kaupang-lean-cart' );
+		$config['i18n']['mnmContainer']   = __( 'Selection', 'kaupang-lean-cart' );
+		$config['i18n']['mnmItemsSelected'] = __( '%d chosen', 'kaupang-lean-cart' );
 
 		return $config;
 	}

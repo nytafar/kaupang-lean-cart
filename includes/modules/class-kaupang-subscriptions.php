@@ -20,17 +20,17 @@ class Lean_Cart_Kaupang_Subscriptions {
 	}
 
 	public function extend_config( array $config ): array {
-		$config['i18n']['subscription'] ??= __( 'Abonnement', 'kaupang-lean-cart' );
+		$config['i18n']['subscription'] ??= __( 'Subscription', 'kaupang-lean-cart' );
 		/* translators: the name of a cart line's plan choice (screen reader, before the product name) */
-		$config['i18n']['planChoice']    = __( 'Kjøp', 'kaupang-lean-cart' );
+		$config['i18n']['planChoice']    = __( 'Purchase', 'kaupang-lean-cart' );
 		/* translators: the plan choice's option for buying once */
-		$config['i18n']['oneTime']       = __( 'Engangskjøp', 'kaupang-lean-cart' );
-		/* translators: a recurring cart line that joins the customer's package: %s is how often, e.g. "hver levering" */
-		$config['i18n']['joinsPackage']  = __( 'Blir med i pakken din, %s', 'kaupang-lean-cart' );
-		$config['i18n']['everyDelivery'] = __( 'hver levering', 'kaupang-lean-cart' );
-		$config['i18n']['everyOther']    = __( 'annenhver levering', 'kaupang-lean-cart' );
+		$config['i18n']['oneTime']       = __( 'One-time purchase', 'kaupang-lean-cart' );
+		/* translators: a recurring cart line that joins the customer's package: %s is how often, e.g. "every delivery" */
+		$config['i18n']['joinsPackage']  = __( 'Joins your package, %s', 'kaupang-lean-cart' );
+		$config['i18n']['everyDelivery'] = __( 'every delivery', 'kaupang-lean-cart' );
+		$config['i18n']['everyOther']    = __( 'every other delivery', 'kaupang-lean-cart' );
 		/* translators: %d: every n-th delivery (3 and up) */
-		$config['i18n']['everyNth']      = __( 'hver %d. levering', 'kaupang-lean-cart' );
+		$config['i18n']['everyNth']      = __( 'every %d deliveries', 'kaupang-lean-cart' );
 
 		return $config;
 	}
