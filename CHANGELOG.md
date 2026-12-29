@@ -4,6 +4,9 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 
 ## [Unreleased]
 
+### Changed
+- Requires PHP 8.5. Every class constant has its type.
+
 ## [0.5.0] - 2026-12-18
 
 ### Changed

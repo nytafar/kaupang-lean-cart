@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Lean_Cart_Sublium_Subscriptions {
 
-	public const EXT_NAMESPACE = 'kaupang_lean_cart_sublium';
+	public const string EXT_NAMESPACE = 'kaupang_lean_cart_sublium';
 
 	private ?array $recurring_carts_cache = null;
 

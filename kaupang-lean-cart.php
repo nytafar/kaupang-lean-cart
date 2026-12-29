@@ -8,7 +8,7 @@
  * Author URI:  https://jellum.net
  * Text Domain: kaupang-lean-cart
  * Domain Path: /languages
- * Requires PHP: 8.0
+ * Requires PHP: 8.5
  * Requires at least: 6.7
  * Requires Plugins: woocommerce
  * WC requires at least: 10.0

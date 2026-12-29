@@ -1,6 +1,3 @@
-const-type	includes/class-lean-cart-assets.php:16	Lean_Cart_Assets::CORE has no type
-const-type	includes/class-lean-cart-assets.php:25	Lean_Cart_Assets::EXTENSIONS has no type
-const-type	includes/modules/class-sublium-subscriptions.php:12	Lean_Cart_Sublium_Subscriptions::EXT_NAMESPACE has no type
 foreign	includes/class-lean-cart.php:74	includes/class-lean-cart.php names Kaupang\Subscriptions\Plugin
 foreign	includes/class-lean-cart.php:74	includes/class-lean-cart.php names Kaupang\Subscriptions\Plugin in a string
 strict	includes/class-lean-cart-assets.php:1	no strict types

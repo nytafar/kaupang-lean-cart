@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 class Lean_Cart_Assets {
 
 	/** Statically imported modules: id suffix => [ file, static deps ]. */
-	private const CORE = [
+	private const array CORE = [
 		'config' => [ 'cart-config.js', [] ],
 		'api'    => [ 'cart-api.js', [ 'config' ] ],
 		'store'  => [ 'cart-store.js', [ 'api', 'config' ] ],
@@ -22,7 +22,7 @@ class Lean_Cart_Assets {
 	];
 
 	/** Extension modules (modules/<name>.js) => their key in config.modules. */
-	private const EXTENSIONS = [
+	private const array EXTENSIONS = [
 		'subscriptions'         => 'subscriptions',
 		'mix-and-match'         => 'mixAndMatch',
 		'all-products-subs'     => 'allProductsSubs',
