@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-18T16:42:20+00:00\n"
+"POT-Creation-Date: 2026-12-30T05:11:16+01:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: kaupang-lean-cart\n"
@@ -39,248 +39,125 @@ msgstr ""
 msgid "https://jellum.net"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:192
+#: includes/Assets.php:142
 msgid "Your cart is empty"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:193
+#: includes/Assets.php:143
 msgid "item"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:194
+#: includes/Assets.php:144
 msgid "items"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:195
+#: includes/Assets.php:145
 msgid "Remove"
 msgstr ""
 
 #. translators: link on a cart line, to the page where its choices can be changed
-#: includes/class-lean-cart-assets.php:197
+#: includes/Assets.php:147
 msgid "Edit"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:198
+#: includes/Assets.php:148
 msgid "Subtotal"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:199
+#: includes/Assets.php:149
 msgid "Total"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:200
+#: includes/Assets.php:150
 msgid "Shipping"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:201
+#: includes/Assets.php:151
 msgid "Free"
 msgstr ""
 
 #. translators: shipping row before a shipping rate is chosen (no address yet)
-#: includes/class-lean-cart-assets.php:203
+#: includes/Assets.php:153
 msgid "Calculated at checkout"
 msgstr ""
 
-#: includes/class-lean-cart-assets.php:204
+#: includes/Assets.php:154
 msgid "Could not update"
 msgstr ""
 
 #. translators: the classic checkout's order lines (screen reader name)
-#: includes/class-lean-cart-assets.php:206
+#: includes/Assets.php:156
 msgid "Items in the order"
 msgstr ""
 
 #. translators: screen reader, after a quantity change: 1: product name, 2: new quantity
-#: includes/class-lean-cart-assets.php:208
+#: includes/Assets.php:158
 #, php-format
 msgid "%1$s, quantity %2$s"
 msgstr ""
 
 #. translators: screen reader, after a line was removed: product name
-#: includes/class-lean-cart-assets.php:210
+#: includes/Assets.php:160
 #, php-format
 msgid "%s has been removed"
 msgstr ""
 
 #. translators: screen reader, the cart line's minus button: product name
-#: includes/class-lean-cart-assets.php:212
+#: includes/Assets.php:162
 #, php-format
 msgid "Decrease quantity of %s"
 msgstr ""
 
 #. translators: screen reader, the cart line's quantity
-#: includes/class-lean-cart-assets.php:214
+#: includes/Assets.php:164
 msgid "Quantity"
 msgstr ""
 
 #. translators: screen reader, the cart line's plus button: product name
-#: includes/class-lean-cart-assets.php:216
+#: includes/Assets.php:166
 #, php-format
 msgid "Increase quantity of %s"
 msgstr ""
 
-#. translators: the plan choice's option for buying once
-#: includes/modules/class-all-products-subs.php:22
-#: includes/modules/class-kaupang-subscriptions.php:27
-msgid "One-time purchase"
-msgstr ""
-
-#: includes/modules/class-all-products-subs.php:23
-#: includes/modules/class-kaupang-subscriptions.php:23
-#: includes/modules/class-sublium-subscriptions.php:24
-#: includes/modules/class-subscriptions.php:34
+#: includes/Engines/AllProductsSubs.php:20
+#: includes/Engines/Subscriptions.php:28
 msgid "Subscription"
 msgstr ""
 
-#. translators: %s: subscription cadence ("2. måned"), localized by Woo Subscriptions.
+#. translators: %s: how often ("2nd month"), as WooCommerce Subscriptions says it
 #. translators: %s: period name (e.g., "month")
-#: includes/modules/class-all-products-subs.php:100
-#: includes/modules/class-subscriptions.php:29
+#: includes/Engines/AllProductsSubs.php:57
+#: includes/Engines/Subscriptions.php:25
 #, php-format
 msgid "Every %s"
 msgstr ""
 
-#: includes/modules/class-all-products-subs.php:117
-msgid "Active subscription scheme key"
-msgstr ""
-
-#: includes/modules/class-all-products-subs.php:123
-msgid "Whether the item is in subscription mode"
-msgstr ""
-
-#: includes/modules/class-all-products-subs.php:129
-msgid "Human-readable plan description"
-msgstr ""
-
-#. translators: the name of a cart line's plan choice (screen reader, before the product name)
-#: includes/modules/class-kaupang-subscriptions.php:25
-msgid "Purchase"
-msgstr ""
-
-#. translators: a recurring cart line that joins the customer's package: %s is how often, e.g. "every delivery"
-#: includes/modules/class-kaupang-subscriptions.php:29
-#, php-format
-msgid "Joins your package, %s"
-msgstr ""
-
-#: includes/modules/class-kaupang-subscriptions.php:30
-msgid "every delivery"
-msgstr ""
-
-#: includes/modules/class-kaupang-subscriptions.php:31
-msgid "every other delivery"
-msgstr ""
-
-#. translators: %d: every n-th delivery (3 and up)
-#: includes/modules/class-kaupang-subscriptions.php:33
-#, php-format
-msgid "every %d deliveries"
-msgstr ""
-
-#: includes/modules/class-mix-and-match.php:56
-msgid "Please choose your items before adding this product to the cart."
-msgstr ""
-
-#: includes/modules/class-mix-and-match.php:62
-msgid "Selection"
-msgstr ""
-
-#: includes/modules/class-mix-and-match.php:63
-#, php-format
-msgid "%d chosen"
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:26
-msgid "Renews"
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:27
-msgid "Due today"
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:28
-msgid "Next payment"
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:29
-#: includes/modules/class-subscriptions.php:35
-msgid "Sign-up fee"
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:30
-msgid "Trial period"
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:129
-msgid "Whether this item is a Sublium subscription item."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:135
-msgid "Sublium plan ID."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:141
-msgid "Sublium plan type."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:147
-msgid "Sublium plan summary."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:153
-msgid "Sign-up fee in minor currency units."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:159
-msgid "Initial price in minor currency units."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:165
-msgid "Whether this item has a Sublium downpayment."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:171
-msgid "Trial duration in days."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:177
-msgid "Next payment date."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:183
-msgid "Recurring cart grouping key."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:232
-msgid "Whether the cart contains Sublium subscriptions."
-msgstr ""
-
-#: includes/modules/class-sublium-subscriptions.php:238
-msgid "Recurring totals for Sublium subscription groups."
-msgstr ""
-
-#: includes/modules/class-subscriptions.php:21
+#: includes/Engines/Subscriptions.php:19
 msgid "day"
 msgstr ""
 
-#: includes/modules/class-subscriptions.php:22
+#: includes/Engines/Subscriptions.php:20
 msgid "week"
 msgstr ""
 
-#: includes/modules/class-subscriptions.php:23
+#: includes/Engines/Subscriptions.php:21
 msgid "month"
 msgstr ""
 
-#: includes/modules/class-subscriptions.php:24
+#: includes/Engines/Subscriptions.php:22
 msgid "year"
 msgstr ""
 
 #. translators: %1$d: interval number, %2$s: period name
-#: includes/modules/class-subscriptions.php:31
+#: includes/Engines/Subscriptions.php:27
 #, php-format
 msgid "Every %1$d %2$s"
 msgstr ""
 
-#: includes/modules/class-subscriptions.php:36
+#: includes/Engines/Subscriptions.php:29
+msgid "Sign-up fee"
+msgstr ""
+
+#: includes/Engines/Subscriptions.php:30
 msgid "Free trial"
 msgstr ""

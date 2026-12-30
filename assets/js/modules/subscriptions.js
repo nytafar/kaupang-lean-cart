@@ -1,56 +1,25 @@
 /**
- * Subscriptions extension module.
+ * WooCommerce Subscriptions on a cart line: its badge, how often it renews, the sign-up fee and the trial.
+ * An extension of the cart (README, "Extending the cart").
  *
- * Registers a normalizer that reads subscription data from
- * the Store API extensions and enriches the cart item model
- * with billing summaries, badges, and meta rows.
+ * @param {object} store
+ * @param {object} t - Engines\Subscriptions::extension(): the texts and the periods' names
  */
+export function init( store, t ) {
+	const period = ( name ) => t.periods[ name ] || name;
 
-import config from '@kaupang/lean-cart/config';
-
-function buildBillingSummary( ext ) {
-	const periods = config.subscriptionPeriods || {};
-	const intervals = config.subscriptionIntervals || {};
-
-	const period = periods[ ext.billing_period ] || ext.billing_period;
-	const interval = parseInt( ext.billing_interval, 10 ) || 1;
-
-	if ( interval === 1 ) {
-		return ( intervals.singular || 'Every %s' ).replace( '%s', period );
-	}
-	return ( intervals.plural || 'Every %1$d %2$s' )
-		.replace( '%1$d', interval )
-		.replace( '%2$s', period );
-}
-
-export function init( store ) {
 	store.addNormalizer( ( item, raw ) => {
 		const ext = raw.extensions?.subscriptions;
-		if ( ! ext || ! ext.billing_period ) return item;
+		if ( ! ext?.billing_period ) return item;
 
+		const every = parseInt( ext.billing_interval, 10 ) || 1;
+		const fee = parseInt( ext.sign_up_fees || 0, 10 );
+		const trial = parseInt( ext.trial_length || 0, 10 );
 		item.type = 'subscription';
-		item.subscriptionSummary = buildBillingSummary( ext );
-		item.badges.push( config.i18n?.subscription || 'Subscription' );
-
-		// Sign-up fee.
-		const signupFee = parseInt( ext.sign_up_fees || 0, 10 );
-		if ( signupFee > 0 ) {
-			item.metaRows.push( {
-				key: 'signup_fee',
-				value: `${ config.i18n?.signupFee || 'Sign-up fee' }: ${ store.formatPrice( signupFee ) }`,
-			} );
-		}
-
-		// Trial period.
-		const trialLength = parseInt( ext.trial_length || 0, 10 );
-		if ( trialLength > 0 ) {
-			const trialPeriod = ( config.subscriptionPeriods || {} )[ ext.trial_period ] || ext.trial_period;
-			item.metaRows.push( {
-				key: 'trial',
-				value: `${ config.i18n?.freeTrial || 'Free trial' }: ${ trialLength } ${ trialPeriod }`,
-			} );
-		}
-
+		item.subscriptionSummary = every === 1 ? t.every.replace( '%s', period( ext.billing_period ) ) : t.everyN.replace( '%1$d', every ).replace( '%2$s', period( ext.billing_period ) );
+		item.badges.push( t.subscription );
+		if ( fee > 0 ) item.metaRows.push( { key: 'signup_fee', value: `${ t.signupFee }: ${ store.formatPrice( fee ) }` } );
+		if ( trial > 0 ) item.metaRows.push( { key: 'trial', value: `${ t.freeTrial }: ${ trial } ${ period( ext.trial_period ) }` } );
 		return item;
 	} );
 }

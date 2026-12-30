@@ -1,8 +1,8 @@
 /**
  * Check: cart writes are serialised and the store commits the server's truth.
  *
- * Drives the real cart-store.js + cart-api.js (and the Mix-and-Match module)
- * against a fake Store API that behaves like WooCommerce's cart session: each
+ * Drives the real cart-store.js + cart-api.js, with a made-up extension where
+ * one is needed, against a fake Store API that behaves like WooCommerce's cart session: each
  * request reads the cart when it starts and saves the whole cart when it ends,
  * so overlapping writes lose updates. Latency, failures, hangs and network
  * errors are set per request. Exits non-zero on any failure.
@@ -26,14 +26,11 @@ globalThis.window = globalThis;
 window.leanCartConfig = {
 	storeApiBase: 'https://shop.test/wp-json/wc/store/v1/',
 	nonce: 'n',
-	// staging.myrvann.no's (Lean_Cart_Assets::price_format()): left_space, trim zeros on.
+	// staging.myrvann.no's (Assets::currency()): left_space, trim zeros on.
 	currency: { code: 'NOK', symbol: 'kr', minorUnit: 2, decimals: 2, decimalSeparator: ',', thousandSeparator: ' ', prefix: 'kr\u00a0', suffix: '', trimZeros: true },
-	// What a nb_NO page's config carries (Lean_Cart_Assets::build_config() and the modules, from languages/): the JS
-	// itself has only English fallbacks.
+	// What a nb_NO page's config carries (Assets::texts(), from languages/): the JS itself has only English fallbacks.
 	i18n: {
-		lineQuantity: '%1$s, antall %2$s', lineRemoved: '%s er fjernet', subscription: 'Abonnement', planChoice: 'Kjøp',
-		oneTime: 'Engangskjøp', joinsPackage: 'Blir med i pakken din, %s', everyDelivery: 'hver levering',
-		everyOther: 'annenhver levering', everyNth: 'hver %d. levering',
+		lineQuantity: '%1$s, antall %2$s', lineRemoved: '%s er fjernet',
 	},
 };
 
@@ -63,28 +60,19 @@ setLocks( undefined );
 
 // ── Fake Store API with WooCommerce's read-modify-write session ─────────────
 //
-// Lines: { key, id, quantity, children?: [ { key, id, quantity } ] } (children = a Mix-and-Match box);
-// plan: true makes it a kaupang-subscriptions plan product, on `rhythm` (absent or '0' = one-time),
-// joining the customer's package with `every` when that is set. A one-time line answers
-// { recurring: false } as kaupang-subscriptions does today; offers: true adds its options
-// (the shape kaupang-subscriptions#68 asks for). parent: the key of the line this one is inside, as
-// WooCommerce 11.3 sends it (parent_item_key; absent on the other lines, as on an older WooCommerce).
-const PLAN_OPTIONS = [ 'week-2', 'week-4' ].map( key => ( { key, unit: 'week', count: Number( key.slice( 5 ) ), label: `Hver ${ key.slice( 5 ) }. uke`, discount_pct: 10, price: 17820, list_price: 19800 } ) );
-const planData = ( line ) => line.rhythm && line.rhythm !== '0'
-	? { recurring: true, rhythm: line.rhythm, label: `Hver ${ line.rhythm.slice( 5 ) }. uke`, discount_pct: 10, one_time_price: 19800, options: PLAN_OPTIONS, into_package: !! line.every, every: line.every || 1 }
-	: line.offers ? { recurring: false, one_time_price: 19800, options: PLAN_OPTIONS } : { recurring: false };
+// Lines: { key, id, quantity, plan?, parent? }. plan makes it a line of the made-up engine (engine() below), on that plan
+// ('0' = none); the engine's update re-keys the line, as kaupang-subscriptions' does. parent: the key of the line this one is
+// inside, as WooCommerce 11.3 sends it (parent_item_key; absent on the other lines, as on an older WooCommerce).
 // Options per request (route, body, srv): latency → ms, fail → HTTP status (409 replies with the cart),
 // hang → never answer until aborted, netError → fetch rejects like a dropped connection.
 
 function fakeServer( items, { latency = () => 50, fail = () => null, hang = () => false, netError = () => false } = {} ) {
 	const srv = { cart: items, coupons: [], inFlight: 0, maxInFlight: 0, log: [] };
 	const raw = ( cart, coupons ) => ( {
-		items: cart.flatMap( i => [
+		items: cart.map( i => (
 			{ key: i.key, id: i.id, name: i.key, quantity: i.quantity, prices: { price: '100' }, totals: i.totals || {}, parent_item_key: i.parent, variation: i.variation,
-				extensions: i.children ? { mix_and_match: { child_items: i.children.map( c => c.key ) } } : i.plan ? { 'kaupang-subscriptions': planData( i ) } : {} },
-			...( i.children || [] ).map( c => ( { key: c.key, id: c.id, name: c.key, quantity: c.quantity, prices: { price: '0' }, totals: {},
-				extensions: { mix_and_match: { container: i.key } } } ) ),
-		] ),
+				extensions: i.plan ? { engine: { plan: i.plan } } : {} }
+		) ),
 		coupons: coupons.map( code => ( { code } ) ), totals: {},
 	} );
 	const reply = ( status, body ) => new Response( JSON.stringify( body ), { status, headers: { Nonce: 'n' } } );
@@ -129,11 +117,10 @@ function fakeServer( items, { latency = () => 50, fail = () => null, hang = () =
 			} else if ( route === 'cart/remove-item' ) {
 				cart.splice( 0, Infinity, ...cart.filter( i => i.key !== data.key && i.parent !== data.key ) );
 			} else if ( route === 'cart/extensions' ) {
-				// kaupang-subscriptions' set_plan: the line's data changes, and with it its key.
 				const line = cart.find( i => i.key === data.data?.key );
-				if ( data.namespace !== 'kaupang-subscriptions' || ! line ) return reply( 400, { code: 'kaupang_subscriptions_action', message: 'not understood', data: {} } );
-				line.rhythm = data.data.rhythm;
-				line.key = line.key.split( '@' )[ 0 ] + ( line.rhythm === '0' ? '' : '@' + line.rhythm );
+				if ( data.namespace !== 'engine' || ! line ) return reply( 400, { code: 'engine_action', message: 'not understood', data: {} } );
+				line.plan = data.data.plan;
+				line.key = line.key.split( '@' )[ 0 ] + ( line.plan === '0' ? '' : '@' + line.plan );
 			} else if ( route === 'cart/apply-coupon' ) {
 				coupons.push( data.code );
 			}
@@ -162,7 +149,7 @@ function ok( cond, label ) {
 }
 
 // A fresh store module (fresh state), by default on a fresh event bus, with every lean-cart:* event recorded.
-async function freshStore( { mnm = false, sameBus = false } = {} ) {
+async function freshStore( { sameBus = false } = {} ) {
 	if ( ! sameBus ) {
 		globalThis.document = new EventTarget();
 		// decodeEntities sets innerHTML and reads value.
@@ -172,9 +159,6 @@ async function freshStore( { mnm = false, sameBus = false } = {} ) {
 		document.activeElement = null;
 	}
 	const store = await import( pathToFileURL( path.join( jsDir, 'cart-store.js' ) ).href + '?run=' + ++run );
-	if ( mnm ) {
-		( await import( pathToFileURL( path.join( jsDir, 'modules/mix-and-match.js' ) ).href ) ).init( store );
-	}
 	const events = [];
 	const errors = [];
 	const commits = [];
@@ -349,9 +333,17 @@ await scenario( 'coupon and fetchCart run in order', async () => {
 	ok( store.getState().coupons.map( c => c.code ).join() === 'x', 'state carries the coupon' );
 } );
 
-await scenario( 'Mix-and-Match box: nested state, optimistic removal counts its contents', async () => {
-	const srv = fakeServer( [ { key: 'box', id: 12001, quantity: 1, children: [ { key: 'c1', id: 9084, quantity: 2 }, { key: 'c2', id: 9327, quantity: 1 } ] }, { key: 'a', id: 1, quantity: 1 } ], { latency: () => 200 } );
-	const { store, commits } = await freshStore( { mnm: true } );
+await scenario( 'a box an extension nests: optimistic removal takes what is in it', async () => {
+	const srv = fakeServer( [ { key: 'box', id: 12001, quantity: 1 }, { key: 'c1', id: 9084, quantity: 2, parent: 'box' }, { key: 'c2', id: 9327, quantity: 1, parent: 'box' }, { key: 'a', id: 1, quantity: 1 } ], { latency: () => 200 } );
+	const { store, commits } = await freshStore();
+	// It counts what is in the box, where parent_item_key alone would not.
+	store.addCartNormalizer( ( cart ) => {
+		const box = cart.items.find( i => i.key === 'box' );
+		if ( ! box ) return cart;
+		box.children = cart.items.filter( i => /^c/.test( i.key ) );
+		cart.items = cart.items.filter( i => ! box.children.includes( i ) );
+		return cart;
+	} );
 	await store.fetchCart();
 	const box = store.getState().items.find( i => i.key === 'box' );
 	ok( box?.children.map( c => c.key ).join() === 'c1,c2' && store.getState().itemCount === 5, `box nests c1,c2 and the count is 5 (got ${ box?.children.map( c => c.key ) } / ${ store.getState().itemCount })` );
@@ -393,7 +385,7 @@ await scenario( "parent_item_key: contents nest under their parent, which has th
 await scenario( 'parent_item_key: what a module has nested is left alone, and no line is lost', async () => {
 	fakeServer( structuredClone( BUNDLE ) );
 	const { store } = await freshStore();
-	// As the Mix-and-Match module and myrvann's packages do it.
+	// As an extension that knows its own boxes would do it.
 	store.addCartNormalizer( ( cart ) => {
 		const p = cart.items.find( i => i.key === 'p' );
 		p.lineTotal = 'own';
@@ -895,8 +887,8 @@ function fakeLocation( href ) {
 // A fresh store with the bridge on `page` (and the checkout lines where `before` put their mount, as
 // cart-init starts them). `before( ctx, jq )` runs before the bridge loads; DOM ready comes after it,
 // unless `before` made it come first (jq.ready()). `read`: init's option. `href`: the page's URL.
-async function freshBridge( page, srv, jqOptions, { before, read, mnm, href } = {} ) {
-	const ctx = await freshStore( { mnm } );
+async function freshBridge( page, srv, jqOptions, { before, read, href } = {} ) {
+	const ctx = await freshStore();
 	const jq = fakeJQuery( srv, page, jqOptions );
 	globalThis.location = fakeLocation( href || ( page === 'checkout' ? 'https://shop.test/kassen/' : CART_URL ) );
 	setPage( { jQuery: jq.$, checkout: page === 'checkout', cart: page !== 'checkout', dom: jq.dom } );
@@ -1377,14 +1369,13 @@ await scenario( 'checkout lines: where focus goes after a re-render', async () =
 await scenario( 'checkout lines: shown once painted, totals marked updating on a change, a cross-tab read brings the totals in step once', async () => {
 	// Before coupons 142,56 + 35,64 VAT; after a coupon 100 + 25.
 	const totals = { line_subtotal: '14256', line_subtotal_tax: '3564', line_total: '10000', line_total_tax: '2500' };
-	const srv = fakeServer( [ { key: 'a', id: 1, quantity: 1, totals, children: [ { key: 'c1', id: 9, quantity: 2 } ] } ], { latency: () => 60 } );
+	const srv = fakeServer( [ { key: 'a', id: 1, quantity: 1, totals }, { key: 'c1', id: 9, quantity: 2, parent: 'a' } ], { latency: () => 60 } );
 	const clicks = [];
 	const list = { innerHTML: '', children: [], setAttribute() {}, contains: () => false, addEventListener: ( t, fn ) => clicks.push( fn ) };
 	const status = { textContent: '' };
 	let root;
 	const { store, triggers, blocks, checkoutForm } = await freshBridge( 'checkout', srv, { latency: () => 100, initCheckout: true }, {
 		read: true,
-		mnm: true,
 		before: ( ctx, jq ) => {
 			root = { hidden: true, querySelector: ( sel ) => sel.includes( 'checkout-items' ) ? list : status, closest: () => jq.checkoutForm };
 			jq.dom[ '[data-lean-cart="checkout-lines"]' ] = root;
@@ -1467,50 +1458,63 @@ function mountLines( list, status = { textContent: '' } ) {
 	} };
 }
 
-const subsModule = async ( store ) => ( await import( pathToFileURL( path.join( jsDir, 'modules/kaupang-subscriptions.js' ) ).href ) ).init( store );
-
-await scenario( 'kaupang-subscriptions: the Store API data becomes the neutral line fields', async () => {
-	fakeServer( [ { key: 'r@week-4', id: 1, quantity: 1, plan: true, rhythm: 'week-4', every: 2 }, { key: 'o', id: 2, quantity: 1, plan: true, offers: true }, { key: 'n', id: 4, quantity: 1, plan: true }, { key: 'p', id: 3, quantity: 1 } ] );
-	const { store } = await freshStore();
-	await subsModule( store );
-	await store.fetchCart();
-	const [ r, o, p ] = [ 'r@week-4', 'o', 'p' ].map( k => store.getState().items.find( i => i.key === k ) );
-	ok( r?.purchaseMode === 'subscription' && r.badges.includes( 'Abonnement' ) && r.subscriptionSummary === 'Hver 4. uke', `recurring: mode, badge, cadence (got ${ r?.purchaseMode } ${ r?.badges } ${ r?.subscriptionSummary })` );
-	ok( r?.subscriptionNote === 'Blir med i pakken din, annenhver levering', `joins the package on every 2: "Blir med i pakken din, annenhver levering" (got ${ r?.subscriptionNote })` );
-	const opts = r?.planChoice?.options || [];
-	ok( JSON.stringify( opts.map( x => [ x.label, x.price, x.selected ] ) ) === JSON.stringify( [ [ 'Engangskjøp', 'kr\u00a0198', false ], [ 'Hver 2. uke', 'kr\u00a0178,20', false ], [ 'Hver 4. uke', 'kr\u00a0178,20', true ] ] ), `choice: one-time, then each rhythm with its price, the line's own selected (got ${ JSON.stringify( opts.map( x => [ x.label, x.price, x.selected ] ) ) })` );
-	ok( JSON.stringify( opts[ 0 ]?.update ) === JSON.stringify( { namespace: 'kaupang-subscriptions', data: { action: 'set_plan', key: 'r@week-4', rhythm: '0' } } ), `each option carries its set_plan update (got ${ JSON.stringify( opts[ 0 ]?.update ) })` );
-	ok( o?.purchaseMode === 'one-time' && o.planChoice?.options[ 0 ].selected && ! o.subscriptionNote && ! o.badges.length, 'a one-time line of a plan product: one-time selected, no badge, no note' );
-	ok( p?.purchaseMode === null && p.planChoice === null && p.subscriptionSummary === null, 'a line without the data: untouched' );
-	const n = store.getState().items.find( i => i.key === 'n' );
-	ok( n?.planChoice === null && n.purchaseMode === null, 'a one-time line as kaupang-subscriptions answers it today ({ recurring: false }): no choice to show' );
+// A made-up extension of the cart, as a plugin writes one: its plans, and what choosing one sends.
+const engine = ( store, t = { badge: 'Abo' } ) => store.addNormalizer( ( item, raw ) => {
+	const plan = raw.extensions?.engine?.plan;
+	if ( ! plan ) return item;
+	item.purchaseMode = plan === '0' ? 'one-time' : 'subscription';
+	if ( plan !== '0' ) item.badges.push( t.badge );
+	item.planChoice = { label: 'Kjøp', options: [ '0', 'week-2', 'week-4' ].map( p => ( { label: p, price: '', selected: p === plan, update: { namespace: 'engine', data: { action: 'set_plan', key: item.key, plan: p } } } ) ) };
+	return item;
 } );
 
-await scenario( 'kaupang-subscriptions: a switch goes through the queue, after the line\'s waiting quantity change', async () => {
-	const srv = fakeServer( [ { key: 'r@week-4', id: 1, quantity: 1, plan: true, rhythm: 'week-4' } ], { latency: () => 80 } );
+await scenario( 'the engines the cart brings itself: WooCommerce Subscriptions and All Products for Subscriptions', async () => {
+	const load = async ( name ) => ( await import( pathToFileURL( path.join( jsDir, `modules/${ name }.js` ) ).href ) ).init;
+	const { store } = await freshStore();
+	( await load( 'subscriptions' ) )( store, { periods: { month: 'måned', week: 'uke' }, every: 'Hver %s', everyN: 'Hver %1$d. %2$s', subscription: 'Abonnement', signupFee: 'Oppstartsavgift', freeTrial: 'Gratis prøveperiode' } );
+	( await load( 'all-products-subs' ) )( store, { subscription: 'Abonnement' } );
+	const line = ( key, extensions ) => ( { key, id: 1, name: key, quantity: 1, prices: {}, totals: {}, extensions } );
+	const none = { active_scheme_key: '', is_subscription: false, scheme_description: '' };
+	store.seed( { totals: {}, items: [
+		line( 'fee', { subscriptions: { billing_period: 'month', billing_interval: '1', sign_up_fees: '9900', trial_length: '2', trial_period: 'week' } } ),
+		line( 'plan', { subscriptions: { billing_period: 'month', billing_interval: 2 }, kaupang_lean_cart_apfs: { active_scheme_key: '2_month', is_subscription: true, scheme_description: 'Hver 2. mnd' } } ),
+		line( 'once', { subscriptions: { billing_period: null }, kaupang_lean_cart_apfs: none } ),
+		line( 'other', {} ),
+	] } );
+	const [ fee, plan, once, other ] = store.getState().items;
+	ok( fee.subscriptionSummary === 'Hver måned' && fee.metaRows.map( r => r.value ).join( '|' ) === 'Oppstartsavgift: kr\u00a099|Gratis prøveperiode: 2 uke', `how often, the fee and the trial (got ${ fee.subscriptionSummary }, ${ fee.metaRows.map( r => r.value ) })` );
+	const ui = await import( pathToFileURL( path.join( jsDir, 'cart-ui.js' ) ).href );
+	ok( plan.subscriptionSummary === 'Hver 2. måned' && plan.purchaseMode === 'subscription' && ui.renderItem( plan ).match( /cart-badge/g ).length === 1, `a line both know of: one cadence, one badge (got ${ plan.subscriptionSummary })` );
+	ok( once.purchaseMode === 'one-time' && ! once.badges.length && ! once.subscriptionSummary && other.purchaseMode === null, 'bought once, and a product with no plans' );
+	const form = ( chosen ) => ( { querySelectorAll: () => chosen } );
+	ok( store.runFormExtractors( form( [ { name: 'convert_to_sub_26', value: '1_month' } ] ) ).convert_to_sub_26 === '1_month' && Object.keys( store.runFormExtractors( form( [] ) ) ).length === 0, 'the plan chosen on the page goes along' );
+} );
+
+await scenario( 'an extension: a switch goes through the queue, after the line\'s waiting quantity change', async () => {
+	const srv = fakeServer( [ { key: 'r@week-4', id: 1, quantity: 1, plan: 'week-4' } ], { latency: () => 80 } );
 	const { store, errors } = await freshStore();
-	await subsModule( store );
+	engine( store );
 	await store.fetchCart();
 	const q = store.changeQuantity( 'r@week-4', 1 ); // debounced: not sent yet
-	const option = store.getState().items[ 0 ].planChoice.options.find( x => x.label === 'Hver 2. uke' );
+	const option = store.getState().items[ 0 ].planChoice.options.find( x => x.label === 'week-2' );
 	const sw = store.updateExtension( option.update.namespace, option.update.data, { key: 'r@week-4' } );
 	ok( store.getState().items[ 0 ].lineTotal === '...', 'the line shows as updating at once' );
 	ok( await settles( Promise.all( [ q, sw ] ) ), 'both settle' );
 	ok( JSON.stringify( routes( srv ).slice( 1 ) ) === JSON.stringify( [ 'cart/update-item', 'cart/extensions' ] ) && srv.maxInFlight === 1, `the quantity change is sent first, one request at a time (got ${ routes( srv ).slice( 1 ) }, max ${ srv.maxInFlight })` );
 	ok( lines( store.getState().items ) === 'r@week-2=2' && lines( srv.cart ) === 'r@week-2=2', `the cart is the server's: r@week-2=2 (got ${ lines( store.getState().items ) })` );
 	ok( errors.length === 0, `no error (got ${ errors.length })` );
-	await store.updateExtension( 'kaupang-subscriptions', { action: 'set_plan', key: 'gone', rhythm: '0' } );
+	await store.updateExtension( 'engine', { action: 'set_plan', key: 'gone', plan: '0' } );
 	ok( errors.length === 1 && lines( store.getState().items ) === 'r@week-2=2', 'a refused update emits one error and keeps the real cart' );
 } );
 
-await scenario( 'kaupang-subscriptions: while a switch is in flight, the line\'s other changes are ignored, not sent with its old key', async () => {
-	const srv = fakeServer( [ { key: 'r@week-4', id: 1, quantity: 1, plan: true, rhythm: 'week-4' } ], { latency: () => 150 } );
+await scenario( 'an extension: while a switch is in flight, the line\'s other changes are ignored, not sent with its old key', async () => {
+	const srv = fakeServer( [ { key: 'r@week-4', id: 1, quantity: 1, plan: 'week-4' } ], { latency: () => 150 } );
 	const { store, errors } = await freshStore();
-	await subsModule( store );
+	engine( store );
 	await store.fetchCart();
-	const sw = store.updateExtension( 'kaupang-subscriptions', { action: 'set_plan', key: 'r@week-4', rhythm: 'week-2' }, { key: 'r@week-4' } );
+	const sw = store.updateExtension( 'engine', { action: 'set_plan', key: 'r@week-4', plan: 'week-2' }, { key: 'r@week-4' } );
 	ok( store.getState().items[ 0 ].busy === true, 'the line is busy' );
-	const again = store.updateExtension( 'kaupang-subscriptions', { action: 'set_plan', key: 'r@week-4', rhythm: '0' }, { key: 'r@week-4' } );
+	const again = store.updateExtension( 'engine', { action: 'set_plan', key: 'r@week-4', plan: '0' }, { key: 'r@week-4' } );
 	const plus = store.changeQuantity( 'r@week-4', 1 );
 	const gone = store.removeItem( 'r@week-4' );
 	ok( await settles( Promise.all( [ sw, again, plus, gone ] ) ), 'all settle' );
@@ -1523,7 +1527,7 @@ await scenario( 'kaupang-subscriptions: while a switch is in flight, the line\'s
 	ok( html.includes( 'aria-busy="true"' ) && ( html.match( /aria-disabled="true"/g ) || [] ).length === 4 && ! / disabled[ >]/.test( html ), 'a busy line: aria-busy, its four controls aria-disabled (not disabled: focus stays)' );
 } );
 
-await scenario( 'kaupang-subscriptions: the line renders the choice, and focus stays on it across the re-key', async () => {
+await scenario( 'an extension: the line renders the choice, and focus stays on it across the re-key', async () => {
 	const ui = await import( pathToFileURL( path.join( jsDir, 'cart-ui.js' ) ).href );
 	const choice = { label: 'Kjøp', options: [ { label: 'Engangskjøp', price: 'kr 198', selected: false }, { label: 'Hver 4. uke', price: 'kr 178,20', selected: true } ] };
 	const item = { key: 'r', title: 'Kaffe "x"', image: null, permalink: '', metaRows: [], badges: [ 'Abonnement' ], children: [], quantity: 1, quantityLimits: { minimum: 1, maximum: 9 }, lineTotal: 'kr 178,20',
@@ -1853,8 +1857,8 @@ await scenario( 'seed: the cart the page was rendered with paints as a read, onc
 	ok( commits.length === n && qty( store.getState(), 'a' ) === 4, 'a seed after the store has a cart does nothing' );
 } );
 
-await scenario( 'seed: cart-init applies it after the extension modules\' normalizers (a Mix-and-Match box nests its contents)', async () => {
-	fakeServer( [] );
+await scenario( 'cart-init starts the page\'s extensions with what each was given, before it shows the seed or sends a form; one that fails costs only itself', async () => {
+	const srv = fakeServer( [] );
 	globalThis.document = new EventTarget();
 	document.createElement = () => ( { set innerHTML( v ) { this.value = v; } } );
 	document.cookie = '';
@@ -1863,19 +1867,33 @@ await scenario( 'seed: cart-init applies it after the extension modules\' normal
 	globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 	globalThis.addEventListener = () => {};
 	window.jQuery = undefined;
-	const raw = { items: [
-		{ key: 'box', id: 1, name: 'box', quantity: 1, prices: { price: '100' }, totals: {}, extensions: { mix_and_match: { child_items: [ 'c1' ] } } },
-		{ key: 'c1', id: 9, name: 'c1', quantity: 2, prices: { price: '0' }, totals: {}, extensions: { mix_and_match: { container: 'box' } } },
-	], totals: {} };
+	const raw = { items: [ { key: 'r', id: 1, name: 'r', quantity: 1, prices: { price: '100' }, totals: {}, extensions: { engine: { plan: 'week-4' } } } ], totals: {} };
 	const config = window.leanCartConfig;
-	window.leanCartConfig = { ...config, cartUrl: CART_URL, checkoutUrl: '', modules: { mixAndMatch: true }, cart: raw };
+	window.leanCartConfig = { ...config, cartUrl: CART_URL, checkoutUrl: '', cart: raw, extensions: [
+		{ module: 'file:///nonexistent/gone.js', data: {} },
+		{ module: 'data:text/javascript,' + encodeURIComponent( `export async function init( store, t ) { ( ${ engine } )( store, t ); store.addFormExtractor( form => ( { engine_plan: form.plan } ) ); }` ), data: { badge: 'from PHP' } },
+	] };
+	const complain = console.error;
+	const said = [];
+	console.error = ( e ) => said.push( e );
+	const SEEDED = [];
+	document.addEventListener( 'lean-cart:updated', ( e ) => SEEDED.push( ...e.detail.state.items.filter( i => i.key === 'r' ) ) );
 	try {
 		await import( pathToFileURL( path.join( jsDir, 'cart-init.js' ) ).href );
-		await sleep( 200 );
-		const state = window.leanCart.store.getState();
-		const box = state?.items.find( i => i.key === 'box' );
-		ok( box?.children[ 0 ]?.key === 'c1' && state.items.length === 1, `the box carries c1, which is not a line of its own (box children ${ box?.children.map( c => c.key ) }, lines ${ state?.items.map( i => i.key ) })` );
+		// Pressed at once, before any extension has loaded.
+		const form = Object.assign( { dataset: { product_id: '7' }, plan: 'week-2', closest: () => form, querySelector: () => null, querySelectorAll: () => [] } );
+		const submit = new Event( 'submit', { cancelable: true } );
+		Object.defineProperty( submit, 'target', { value: form } );
+		document.dispatchEvent( submit );
+		ok( submit.defaultPrevented, 'a form sent before the extensions are in is the cart\'s, not a page load' );
+		await sleep( 300 );
+		await window.leanCart.store.whenIdle();
+		const sent = srv.log.find( e => e.route === 'cart/add-item' )?.data;
+		ok( sent?.engine_plan === 'week-2' && sent.id === 7, `it carries what the extension reads from the form (got ${ JSON.stringify( sent ) })` );
+		ok( said.length === 1 && /gone/.test( String( said[ 0 ] ) ), `the one that is missing is named in the console, once (got ${ said.length })` );
+		ok( SEEDED.at( 0 )?.badges.join() === 'from PHP', `the seed is shown as the extension has it, with its own data (got ${ SEEDED.at( 0 )?.badges })` );
 	} finally {
+		console.error = complain;
 		window.leanCartConfig = config;
 	}
 } );
@@ -1890,6 +1908,22 @@ register( 'data:text/javascript,' + encodeURIComponent( `export async function r
 	const resolved = await next( specifier, context );
 	return resolved.url.startsWith( 'file:' ) ? { ...resolved, url: resolved.url.split( '?' )[ 0 ] + '?broken=' + broken } : resolved;
 }` ) );
+
+await scenario( 'seed: PHP leaves in it every field the store reads', async () => {
+	// Checkout::SEED, and the fields the store asks a cart for: a record of every property read, by where it is.
+	const php = readFileSync( path.join( jsDir, '../../includes/Checkout.php' ), 'utf8' ).match( /const array SEED = \[([\s\S]*?)\n\t\];/ )[ 1 ];
+	const seed = Object.fromEntries( [ ...php.matchAll( /'(\w+)'\s*=> \[([^\]]*)\]/g ) ].map( ( [ , part, keys ] ) => [ part, [ ...keys.matchAll( /'(\w+)'/g ) ].map( m => m[ 1 ] ) ] ) );
+	const read = {};
+	const watch = ( part, data ) => new Proxy( data, { get: ( o, k ) => ( typeof k === 'string' && ! ( k in Object.prototype ) && ( read[ part ] ||= new Set() ).add( k ), o[ k ] ) } );
+	const { store } = await freshStore();
+	store.seed( watch( 'cart', { needs_shipping: true, coupons: [], extensions: {}, totals: watch( 'cart_totals', {} ), shipping_rates: [ { shipping_rates: [ watch( 'rate', { selected: true } ) ] } ],
+		items: [ watch( 'item', { key: 'a', name: 'a', quantity: 1, extensions: {}, prices: watch( 'item_prices', {} ), totals: watch( 'item_totals', {} ), images: [ watch( 'image', {} ) ] } ),
+			watch( 'item', { key: 'b', name: 'b', quantity: 1, parent_item_key: 'a', prices: {}, totals: {} } ) ] } ) );
+	const missing = Object.entries( read ).flatMap( ( [ part, keys ] ) => [ ...keys ].filter( k => ! seed[ part ]?.includes( k ) ).map( k => `${ part }.${ k }` ) );
+	ok( Object.keys( read ).sort().join() === Object.keys( seed ).sort().join() && missing.length === 0, `every field read is in Checkout::SEED (missing ${ missing.join( ', ' ) || 'none' })` );
+	const idle = Object.entries( seed ).flatMap( ( [ part, keys ] ) => keys.filter( k => ! read[ part ]?.has( k ) ).map( k => `${ part }.${ k }` ) );
+	ok( idle.length === 0, `and nothing is in it that the store does not read (idle ${ idle.join( ', ' ) || 'none' })` );
+} );
 
 await scenario( 'the bridge and the checkout lines import nothing themselves (a dynamic import of a module with imports resolves after the checkout\'s DOM-ready scripts)', async () => {
 	for ( const name of [ 'classic-pages', 'checkout-lines' ] ) {
@@ -1919,7 +1953,7 @@ await scenario( 'cart-init starts the checkout lines once the bridge runs; a cla
 		globalThis.location = fakeLocation( 'https://shop.test/kassen/' );
 		setPage( { jQuery: jq.$, checkout: true, dom: jq.dom } );
 		window.leanCart = undefined;
-		window.leanCartConfig = { ...config, cartUrl: CART_URL, checkoutUrl: '', modules: {} };
+		window.leanCartConfig = { ...config, cartUrl: CART_URL, checkoutUrl: '' };
 		try {
 			await import( pathToFileURL( path.join( jsDir, 'cart-init.js' ) ).href + '?broken=' + broken );
 			jq.ready();

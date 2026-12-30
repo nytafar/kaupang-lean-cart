@@ -210,28 +210,6 @@ export function paintLines( list, html, items, fallback = null ) {
 
 // ── Totals rendering ────────────────────────────────────────────
 
-function renderRecurringTotals( recurringTotals = [] ) {
-	if ( ! recurringTotals.length ) return '';
-
-	return `
-		<div class="totals-divider"></div>
-		<div class="cart-recurring-totals">
-			${ recurringTotals.map( total => `
-				<div class="totals-row totals-row--recurring">
-					<span class="totals-label">${esc( i18n.recurringTotal || 'Renews' )}</span>
-					<span class="totals-value">${esc( total.total )}</span>
-				</div>
-				${ total.nextPaymentDate ? `
-					<div class="totals-row totals-row--meta">
-						<span class="totals-label">${esc( i18n.nextPayment || 'Next payment' )}</span>
-						<span class="totals-value">${esc( total.nextPaymentDate )}</span>
-					</div>
-				` : '' }
-			` ).join( '' ) }
-		</div>
-	`;
-}
-
 function renderTotals( state ) {
 	const totals = state.totals;
 	const shipping = {
@@ -254,7 +232,6 @@ function renderTotals( state ) {
 			<span class="totals-label">${esc( i18n.total )}</span>
 			<span class="totals-value">${esc( totals.total )}</span>
 		</div>
-		${ renderRecurringTotals( state.recurringTotals ) }
 	`;
 }
 

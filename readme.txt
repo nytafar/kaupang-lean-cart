@@ -1,7 +1,7 @@
 === Kaupang Lean Cart ===
 Contributors: lassejellum
 Tags: woocommerce, store-api, cart, mini-cart, developer-friendly
-Requires at least: 6.7
+Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.5
 Stable tag: 0.5.0
@@ -24,12 +24,9 @@ It intercepts native add-to-cart forms and loop links, converts them into Store 
       ├── cart-api.js     All Store API network calls, nonce management
       ├── cart-add.js     Intercepts form.cart submits and loop links
       ├── cart-ui.js      Pure renderer — subscribes to events, writes to DOM
-      └── modules/        Conditionally loaded extensions
-          ├── subscriptions.js
-          ├── mix-and-match.js
-          ├── all-products-subs.js
-          ├── sublium-subscriptions.js
-          ├── kaupang-subscriptions.js
+      └── modules/
+          ├── subscriptions.js       WooCommerce Subscriptions (an extension)
+          ├── all-products-subs.js   All Products for WooCommerce Subscriptions (an extension)
           ├── classic-pages.js   WooCommerce classic cart page / shortcode checkout bridge
           └── checkout-lines.js  Lean Cart's item lines in the shortcode checkout's order review
 
@@ -37,22 +34,51 @@ It intercepts native add-to-cart forms and loop links, converts them into Store 
 
 - **No build step.** The JS ships as authored. Each file is a core script module with the id `@kaupang/lean-cart/<name>` (`wp_register_script_module()`); modules import each other by id, never by relative path (a relative path would load a second copy of the store). Core prints the import map, the `modulepreload` links for the static imports and the entry point in the footer (classic themes). The extension and classic-page modules are dynamic imports, mapped but fetched only when `cart-init.js` imports them. Each URL is versioned with its file's modification time.
 - **Styling lives in the theme.** The plugin ships skeleton CSS scoped under `.lean-cart` that maps to CSS custom properties (`--lc-text`, `--lc-border`, `--lc-accent`, etc.) with standalone fallbacks. Themes set these tokens or dequeue the stylesheet entirely via `add_filter('kaupang/lean-cart/disable_styles', '__return_true')`.
-- **Modular plugin compatibility.** Extension modules are loaded conditionally based on class existence checks — zero overhead when the parent plugin isn't active.
+- **Whoever extends the cart registers itself.** The cart has one filter for it, and knows no plugin by name but the two WooCommerce ones it brings extensions for ("Extending the cart").
 - **Form extractor pipeline.** Modules can register functions via `store.addFormExtractor()` that read plugin-specific form inputs and inject extra fields into the Store API add-to-cart body. This keeps core generic while supporting complex product types.
 - **Normalizer pipeline.** Modules register normalizers via `store.addNormalizer()` to enrich the display model with badges, subscription summaries, parent-child grouping, and purchase mode indicators.
 
-= Plugin compatibility =
+= Extending the cart =
 
-Lean Cart includes native modular support for:
+A plugin that has something to say about a cart line, or about what is sent when a product is added, hands the cart a script
+module of its own, and what the module needs from PHP:
 
-- **WooCommerce Subscriptions** — billing period summaries, signup fee and trial period meta rows, subscription badges.
-- **WooCommerce Mix and Match Products** — form extractor for `mnm_config`, parent-child grouping in the cart, container badges. Includes a server-side guard that rejects misconfigured containers.
-- **All Products for WooCommerce Subscriptions** — custom Store API extension exposing active subscription schemes, purchase mode display (one-time vs. subscription).
-- **kaupang-subscriptions** (where its storefront is `enabled`) — reads its own Store API data (`extensions['kaupang-subscriptions']`): the badge, the cadence, "Blir med i pakken din, annenhver levering" for a line that joins the customer's package, and the switch between one-time and the plan's rhythms, sent as its `set_plan` update. The product page's plan field reaches add-to-cart through kaupang-subscriptions' own form extractor.
+    add_filter( 'kaupang/lean-cart/extensions', function ( array $extensions ): array {
+        wp_register_script_module( '@acme/cart', plugins_url( 'cart.js', __FILE__ ), [], '1.0.0' );
+        $extensions['acme'] = [ 'module' => '@acme/cart', 'data' => [ 'gift' => __( 'Gift', 'acme' ) ] ];
+        return $extensions;
+    } );
 
-**Neutral line fields.** The cart's UI names no subscription engine. A module maps its engine's Store API data onto each line: `purchaseMode` (`'subscription'`, `'one-time'` or null), `badges`, `subscriptionSummary` (the cadence), `subscriptionNote` (a further line about it) and `planChoice`: `{ label, options: [ { label, price, selected, update: { namespace, data } } ] }`. The line renders the choice as a `select.cart-item-plan` on the badge's row (the summary is then left out: the select shows it), each option as `.cart-item-plan-label` + `.cart-item-plan-price`; where the browser has the customizable select (`appearance: base-select`), the closed box (`<selectedcontent>`) leaves the price out, since the line total says it; choosing an option sends its `update` with `store.updateExtension()`. Until its answer lands the line is `busy`: the update may re-key it (kaupang-subscriptions' `set_plan` does), so the store ignores the line's quantity changes, removals and further updates, and its controls render `aria-disabled` (not `disabled`, so focus stays) inside an `aria-busy` row. A cart-level module fills `recurringTotals`. The next engine is one module that fills these fields.
+    // cart.js: the cart imports it on every page and calls init() before it shows a cart or sends a form.
+    export function init( store, data ) {
+    	store.addNormalizer( ( item, raw ) => {
+    		if ( raw.extensions?.acme?.gift ) item.badges.push( data.gift );
+    		return item;
+    	} );
+    	store.addFormExtractor( ( form ) => form.acme_note?.value ? { acme_note: form.acme_note.value } : null );
+    }
 
-Adding support for a new plugin means creating one PHP class in `includes/modules/` and one JS module in `assets/js/modules/` — no core changes required.
+`raw` is the Store API's cart item, so a plugin's own data is in `raw.extensions[<its namespace>]`
+(`woocommerce_store_api_register_endpoint_data()`). Let the module import nothing: the checkout then shows its lines sooner.
+A module that is not registered is left out with a notice, and one that fails to load costs only itself.
+
+What an extension may set on a line:
+
+| Field | Meaning |
+|---|---|
+| `badges` | Words beside the line, shown once each |
+| `metaRows` | More rows under the name: `{ key, value }` |
+| `purchaseMode` | `'subscription'`, `'one-time'` or null |
+| `subscriptionSummary` | How often: "Every 4 weeks" |
+| `subscriptionNote` | A further line about it |
+| `planChoice` | A choice on the line: `{ label, options: [ { label, price, selected, update: { namespace, data } } ] }`. Choosing one sends its `update` with `store.updateExtension()` |
+| `children`, with `store.addCartNormalizer()` | Lines shown inside this one. A plugin on WooCommerce 11.3 or newer needs no script for it: `parent_item_key`, "Seams" |
+
+The choice is a `select.cart-item-plan` on the badge's row (the summary is then left out: the select shows it), each option as `.cart-item-plan-label` and `.cart-item-plan-price`. Where the browser has the customizable select (`appearance: base-select`) the closed box leaves the price out, since the line's total says it. Until the answer is in, the line is `busy`: the update may give it another key, so the store ignores its quantity changes, removals and further updates, and its controls are `aria-disabled` (not `disabled`, so focus stays) in an `aria-busy` row.
+
+The cart itself brings extensions for **WooCommerce Subscriptions** (how often, the sign-up fee, the trial) and **All Products
+for WooCommerce Subscriptions** (the plan chosen on the product page, and which one a line is on), where those plugins run.
+kaupang-subscriptions brings its own.
 
 = Theme integration =
 
@@ -129,35 +155,6 @@ The stylesheet (`kaupang-lean-cart-styles`, `lean-cart.css`) styles the drawer a
         return $config;
     } );
 
-= Adding a custom module =
-
-**PHP** (`includes/modules/class-my-plugin.php`):
-
-    class Lean_Cart_My_Plugin {
-        public function __construct() {
-            add_filter( 'kaupang/lean-cart/config', [ $this, 'extend_config' ] );
-        }
-
-        public function extend_config( array $config ): array {
-            $config['modules']['myPlugin'] = true;
-            return $config;
-        }
-    }
-
-**JS** (`assets/js/modules/my-plugin.js`):
-
-    export function init( store ) {
-        store.addNormalizer( ( item, raw ) => {
-            // Enrich items based on Store API extension data.
-            return item;
-        } );
-
-        store.addFormExtractor( ( form ) => {
-            // Return extra fields for the add-to-cart API call.
-            return null;
-        } );
-    }
-
 = Full-page caching =
 
 Lean Cart is built so every page can be served from a shared page cache, cart or no cart:
@@ -178,7 +175,7 @@ Lean Cart is built so every page can be served from a shared page cache, cart or
 
 When a classic request ends the bridge calls `store.invalidate()`, so a drawer `+`/`−` whose write takes its turn after, say, an Update cart re-reads the cart in that turn and counts from the updated quantity (not after the order submit).
 
-**Checkout lines.** On the shortcode checkout the order review's item lines are Lean Cart's: the drawer's line markup (images, variation and add-on rows, subscription badges and cadence, Mix-and-Match box contents without controls, sold-individually and stock limits as disabled buttons), with `+`, `−` and remove through the store. The price shown per line is its subtotal before coupons, like WooCommerce's own rows, so the lines add up to the classic subtotal row. PHP prints the mount (`[data-lean-cart="checkout-lines"]`, with its own error and screen-reader status) on `woocommerce_checkout_order_review` at priority 5, before the review table and outside the fragment `update_order_review` replaces; not on FunnelKit checkout pages. With it, PHP prints the two state rules (the mount hidden until painted; WooCommerce's `thead` and `tr.cart_item` rows hidden next to a painted mount), so they hold with `kaupang/lean-cart/disable_styles` too. The page carries the cart as the config's `cart`: a Store API cart response made in-process through WooCommerce's own hydration (as its block checkout does: extensions' hydration hooks run), added to the config when core prints it in the footer, once the shortcode has calculated the cart, and trimmed to what the store's normalizers read (no addresses, payment methods, cross-sells or descriptions; of each image its `src`, `thumbnail`, `srcset` and `alt`; of the shipping rates only each rate's `selected`). It leaves the classic checkout as without it, on WooCommerce 10.x and 11.x: it is only read from a cart the page has calculated (the route would otherwise calculate it in block mode, with another default shipping method and shipping hidden until an address is entered), and the cart context, shipping packages, session (notices, chosen shipping method) and the Store API nonce check are put back on every exit (before 11.1 WooCommerce leaves the context on `store-api`, and an `\Error` in the route leaves notices cleared and the nonce check off); `tools/check-seed.php` proves it. The modules are `modulepreload`ed. `cart-init.js` imports the bridge and the lines side by side and starts the lines once the bridge runs; neither imports anything itself (`cart-init.js` passes what they need), so each dynamic import resolves in one step, before the checkout's DOM-ready scripts, and a module that fails to load (404, network, content blocker) leaves the drawer and WooCommerce's rows. It seeds the store (`store.seed()`) once the extension modules' normalizers are registered, so the lines paint as the modules run instead of after the first read. Until then, or without JS, WooCommerce's rows are the summary. Everything else in the review stays WooCommerce's: coupons, shipping (Bring), fees, VAT, totals and payment keep refreshing through `update_order_review`, which the bridge triggers after each change; the totals table is blocked as updating from the change until that refresh lands. A read that shows other lines (another tab) triggers one refresh, and the read after that refresh triggers none, so a plugin that changes lines on every totals calculation cannot loop. Focus stays on the control used, or moves to the nearest one that can take it (the other quantity button, the next line's remove); the drawer keeps focus the same way. While the order is being placed, a press on a line's button (Enter or Space reach it through blockUI's overlay) is stopped. When a change leaves the cart empty, or a read finds it emptied (another tab, an order placed there), the checkout is replaced by the cart page (`location.replace( cartUrl )`, not while an order is being placed): a reload would re-run an `?add-to-cart=` in the checkout's URL, and no history entry leads back to the stale checkout. Turn it off with `add_filter( 'kaupang/lean-cart/checkout_lines', '__return_false' );`.
+**Checkout lines.** On the shortcode checkout the order review's item lines are Lean Cart's: the drawer's line markup (images, variation and add-on rows, subscription badges and cadence, a bundle's contents without controls, sold-individually and stock limits as disabled buttons), with `+`, `−` and remove through the store. The price shown per line is its subtotal before coupons, like WooCommerce's own rows, so the lines add up to the classic subtotal row. PHP prints the mount (`[data-lean-cart="checkout-lines"]`, with its own error and screen-reader status) on `woocommerce_checkout_order_review` at priority 5, before the review table and outside the fragment `update_order_review` replaces; not on FunnelKit checkout pages. With it, PHP prints the two state rules (the mount hidden until painted; WooCommerce's `thead` and `tr.cart_item` rows hidden next to a painted mount), so they hold with `kaupang/lean-cart/disable_styles` too. The page carries the cart as the config's `cart`: a Store API cart response made in-process through WooCommerce's own hydration (as its block checkout does: extensions' hydration hooks run), added to the config when core prints it in the footer, once the shortcode has calculated the cart, and trimmed to what the store's normalizers read (no addresses, payment methods, cross-sells or descriptions; of each image its `src`, `thumbnail`, `srcset` and `alt`; of the shipping rates only each rate's `selected`). It leaves the classic checkout as without it, on WooCommerce 10.x and 11.x: it is only read from a cart the page has calculated (the route would otherwise calculate it in block mode, with another default shipping method and shipping hidden until an address is entered), and the cart context, shipping packages, session (notices, chosen shipping method) and the Store API nonce check are put back on every exit (before 11.1 WooCommerce leaves the context on `store-api`, and an `\Error` in the route leaves notices cleared and the nonce check off); `tools/check-seed.php` proves it. The modules are `modulepreload`ed. `cart-init.js` imports the bridge and the lines side by side and starts the lines once the bridge runs; neither imports anything itself (`cart-init.js` passes what they need), so each dynamic import resolves in one step, before the checkout's DOM-ready scripts, and a module that fails to load (404, network, content blocker) leaves the drawer and WooCommerce's rows. It seeds the store (`store.seed()`) once the extensions have started, so the lines paint as the modules run instead of after the first read. Until then, or without JS, WooCommerce's rows are the summary. Everything else in the review stays WooCommerce's: coupons, shipping (Bring), fees, VAT, totals and payment keep refreshing through `update_order_review`, which the bridge triggers after each change; the totals table is blocked as updating from the change until that refresh lands. A read that shows other lines (another tab) triggers one refresh, and the read after that refresh triggers none, so a plugin that changes lines on every totals calculation cannot loop. Focus stays on the control used, or moves to the nearest one that can take it (the other quantity button, the next line's remove); the drawer keeps focus the same way. While the order is being placed, a press on a line's button (Enter or Space reach it through blockUI's overlay) is stopped. When a change leaves the cart empty, or a read finds it emptied (another tab, an order placed there), the checkout is replaced by the cart page (`location.replace( cartUrl )`, not while an order is being placed): a reload would re-run an `?add-to-cart=` in the checkout's URL, and no history entry leads back to the stale checkout. Turn it off with `add_filter( 'kaupang/lean-cart/checkout_lines', '__return_false' );`.
 
 What it does not cover: PHP that runs on after nginx's 504 (the browser has its answer, PHP may still save the session later), session writes from other plugins' endpoints, and a request jQuery had out before the module loaded beyond the same 65 s.
 
@@ -189,7 +186,7 @@ Self-checks: `wp eval-file wp-content/plugins/kaupang-lean-cart/tools/check.php`
     # on the GridPane server (Node 22, outside the web root); any Node 18+ works, no dependencies
     /root/.nvm/versions/node/v22.21.0/bin/node tools/check-cart-queue.mjs
 
-It drives `cart-store.js` against a fake Store API with WooCommerce's lost-update session, and sets latency, failures, hangs and network errors per request. It exits non-zero on failure. It covers: overlapping writes, older responses, add-merge then `+`, remove during a pending change, rollback (409 cart, fresh fetch, failed fetch, network error), timeouts, coupon/fetch order, a Mix-and-Match box, contents nested by `parent_item_key`, the link to change a line (`edit_url`), the event contract and `source`, two tabs, `whenIdle()` and `enqueue()`, and the classic pages bridge against a fake jQuery that follows jQuery 3.7's `$.ajax` (page gating; no overlap with `update_order_review`; one refresh per burst of drawer changes and one re-read per burst of classic requests, no loop; the caller's jqXHR against Vipps' `readyState` check; stale cart-form posts; the empty-cart page; which cart-page requests are queued; the submit hold, nothing after a placed order, catch-up after a failed one; aborts and jQuery's global events; the 65 s turn cap; a request out before the module loaded, and one aborted then; a caller's `timeout`; the form cart.js swaps in while a drawer change is pending; the checkout's page-load read order; no reads without Lean Cart markup; a drawer `+` whose write waits behind Update cart), and the checkout lines (where focus goes after a re-render, and that a repaint returns it to the new control, never takes it from outside the list, and skips unchanged markup; shown once painted, box contents without controls, `type="button"`, the line's displayed price, the totals blocked on a change, one refresh per change, a cross-tab read refreshes once and not during an order, no refresh loop, the screen-reader status and a failed remove, a press during the order, leaving an emptied checkout for the cart page after a change, from an `?add-to-cart=` URL and after a read, but not under a pending remove that fails), the price format, attribute escaping, the drawer's focus and where an error shows, a failed in-turn re-read, the seed (`store.seed()`, and `cart-init.js` applying it after the extension modules), and the module loading (the lines start once the bridge runs; a missing `classic-pages.js` or `checkout-lines.js` leaves the drawer and, for the lines, the bridge; neither imports anything).
+It drives `cart-store.js` against a fake Store API with WooCommerce's lost-update session, and sets latency, failures, hangs and network errors per request. It exits non-zero on failure. It covers: overlapping writes, older responses, add-merge then `+`, remove during a pending change, rollback (409 cart, fresh fetch, failed fetch, network error), timeouts, coupon/fetch order, a box an extension nests, contents nested by `parent_item_key`, a made-up extension and the two the cart brings, the link to change a line (`edit_url`), the event contract and `source`, two tabs, `whenIdle()` and `enqueue()`, and the classic pages bridge against a fake jQuery that follows jQuery 3.7's `$.ajax` (page gating; no overlap with `update_order_review`; one refresh per burst of drawer changes and one re-read per burst of classic requests, no loop; the caller's jqXHR against Vipps' `readyState` check; stale cart-form posts; the empty-cart page; which cart-page requests are queued; the submit hold, nothing after a placed order, catch-up after a failed one; aborts and jQuery's global events; the 65 s turn cap; a request out before the module loaded, and one aborted then; a caller's `timeout`; the form cart.js swaps in while a drawer change is pending; the checkout's page-load read order; no reads without Lean Cart markup; a drawer `+` whose write waits behind Update cart), and the checkout lines (where focus goes after a re-render, and that a repaint returns it to the new control, never takes it from outside the list, and skips unchanged markup; shown once painted, box contents without controls, `type="button"`, the line's displayed price, the totals blocked on a change, one refresh per change, a cross-tab read refreshes once and not during an order, no refresh loop, the screen-reader status and a failed remove, a press during the order, leaving an emptied checkout for the cart page after a change, from an `?add-to-cart=` URL and after a read, but not under a pending remove that fails), the price format, attribute escaping, the drawer's focus and where an error shows, a failed in-turn re-read, the seed (`store.seed()`, and `cart-init.js` applying it after the extensions; `Checkout::SEED` holds every field the store reads, and no other), and the module loading (the lines start once the bridge runs; a missing `classic-pages.js` or `checkout-lines.js` leaves the drawer and, for the lines, the bridge; neither imports anything).
 
 This is an exception to the suite rule of one PHP-native check (conventions §10): the store is browser JavaScript and cannot be driven from PHP. `tools/check-notices.php` and `tools/check-seed.php` remain the PHP checks.
 
@@ -210,10 +207,6 @@ Forms fall through to their native POST behavior. The standard WooCommerce add-t
 = Can I use this without any CSS? =
 
 Yes. Either dequeue the stylesheet with `kaupang/lean-cart/disable_styles` or simply don't add the `.lean-cart` wrapper class and write your own styles targeting `[data-lean-cart]` attributes.
-
-= How do I add support for another WooCommerce extension? =
-
-Create a PHP module class in `includes/modules/` that hooks into `kaupang/lean-cart/config`, and a JS module in `assets/js/modules/` that registers normalizers and/or form extractors. Gate the PHP module on `class_exists()` in `Lean_Cart::load_modules()`. See the Subscriptions or Mix and Match modules for reference.
 
 == Screenshots ==
 

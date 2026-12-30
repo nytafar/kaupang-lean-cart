@@ -17,7 +17,7 @@ import config from '@kaupang/lean-cart/config';
  * the way wc_price() prints it: the store's format around the number ("kr 327"),
  * its separators and decimals, and whole amounts short only where the store
  * trims zeros (`woocommerce_price_trim_zeros`). PHP passes wc_price()'s inputs
- * as config.currency (Lean_Cart_Assets::price_format()). Integer arithmetic, so
+ * as config.currency (Assets::currency()). Integer arithmetic, so
  * no amount picks up a float's rounding.
  */
 export function formatPrice( minorUnitValue ) {
@@ -39,7 +39,7 @@ const formExtractors = [];
 /**
  * Register a form extractor function.
  * Extension modules call this to contribute extra fields to the
- * Store API add-to-cart payload (e.g., mnm_config for MnM products).
+ * Store API add-to-cart payload (e.g., the plan chosen on the page).
  *
  * @param {function} fn - Receives (formElement) and returns an object or null.
  */
@@ -228,7 +228,6 @@ function normalizeCart( raw ) {
 			: ! raw.shipping_rates?.length || raw.shipping_rates.some( p => ! p.shipping_rates?.some( r => r.selected ) ) ? 'pending'
 			: parseInt( raw.totals?.total_shipping || 0, 10 ) + parseInt( raw.totals?.total_shipping_tax || 0, 10 ) === 0 ? 'free' : 'paid',
 		extensions:    raw.extensions || {},
-		recurringTotals: [],
 	};
 
 	for ( const fn of cartNormalizers ) {

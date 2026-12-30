@@ -15,7 +15,6 @@ import config from '@kaupang/lean-cart/config';
 // ── 1. Initialize UI (cache mount points, subscribe to events) ──
 
 ui.init();
-add.init();
 
 // ── 2. Instant count + cold-fetch guard ─────────────────────────
 //
@@ -190,29 +189,17 @@ if ( config.drawerCss ) {
 	}
 }
 
-// ── 5. Load extension modules conditionally ─────────────────────
+// ── 5. Extensions ───────────────────────────────────────────────
+//
+// Who extends the cart on this page: PHP's filter kaupang/lean-cart/extensions
+// (README, "Extending the cart"). One that fails to load costs only itself.
+// A product added before they are in waits for them: they may have a say in
+// what is sent (a plan chosen on the page).
 
-const extensions = [];
-
-if ( config.modules.subscriptions ) {
-	extensions.push( import( '@kaupang/lean-cart/subscriptions' ).then( m => m.init( store ) ) );
-}
-
-if ( config.modules.mixAndMatch ) {
-	extensions.push( import( '@kaupang/lean-cart/mix-and-match' ).then( m => m.init( store ) ) );
-}
-
-if ( config.modules.allProductsSubs ) {
-	extensions.push( import( '@kaupang/lean-cart/all-products-subs' ).then( m => m.init( store ) ) );
-}
-
-if ( config.modules.subliumSubscriptions ) {
-	extensions.push( import( '@kaupang/lean-cart/sublium-subscriptions' ).then( m => m.init( store ) ) );
-}
-
-if ( config.modules.kaupangSubscriptions ) {
-	extensions.push( import( '@kaupang/lean-cart/kaupang-subscriptions' ).then( m => m.init( store ) ) );
-}
+const extensions = ( config.extensions || [] ).map( ( { module, data } ) => import( module ).then( ( m ) => m.init( store, data ) ) );
+for ( const one of extensions ) one.catch( ( error ) => console.error( error ) );
+add.init( Promise.allSettled( extensions ) );
+const starting = [ ...extensions ]; // what has to run before the page's own cart is shown (below)
 
 // WooCommerce's classic cart page and shortcode checkout run their own jQuery
 // cart requests; the bridge keeps them and the drawer in step. Loaded where
@@ -229,15 +216,14 @@ if ( window.jQuery && ( window.wc_checkout_params || window.wc_cart_params ) ) {
 	const bridge = import( '@kaupang/lean-cart/classic-pages' ).then( m => m.init( store, window.jQuery, { cartUrl: config.cartUrl, read, wait } ) );
 	bridge.catch( () => read && store.fetchCart() );
 	if ( lines ) {
-		extensions.push( Promise.all( [ lines, bridge ] ).then( ( [ m ] ) => m.init( store, window.jQuery, ui ) ).catch( () => {} ) );
+		starting.push( Promise.all( [ lines, bridge ] ).then( ( [ m ] ) => m.init( store, window.jQuery, ui ) ).catch( () => {} ) );
 	}
 }
 
 // The cart the page was rendered with (the shortcode checkout prints it), once
-// the modules' normalizers are in: without them a Mix-and-Match box's contents
-// would show as lines of their own.
+// the extensions have said what they know of its lines.
 if ( config.cart ) {
-	Promise.allSettled( extensions ).then( () => store.seed( config.cart ) );
+	Promise.allSettled( starting ).then( () => store.seed( config.cart ) );
 }
 
 // ── 6. Public API ───────────────────────────────────────────────

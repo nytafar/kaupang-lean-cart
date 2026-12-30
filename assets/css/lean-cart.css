@@ -348,7 +348,7 @@
 	user-select: none;
 }
 
-/* ── MnM children ──────────────────────────────────────────────── */
+/* ── A bundle's contents ─────────────────────────────────────────────── */
 
 .lean-cart .cart-item--container {
 	flex-wrap: wrap; /* the contents go on a row below the line */
@@ -436,21 +436,6 @@
 	color: var(--lc-text-dark);
 }
 
-.lean-cart .cart-recurring-totals {
-	display: grid;
-	gap: 6px;
-}
-
-.lean-cart .totals-row--recurring .totals-label,
-.lean-cart .totals-row--recurring .totals-value {
-	font-weight: 600;
-}
-
-.lean-cart .totals-row--meta {
-	font-size: 0.875rem;
-	opacity: 0.78;
-}
-
 /* ── Empty state ───────────────────────────────────────────────── */
 
 .lean-cart [data-lean-cart="empty"] {
@@ -486,7 +471,7 @@
 /* The shortcode checkout's order review: Lean Cart's lines sit before
    WooCommerce's table and replace its item rows once they show (the mount
    loses [hidden] then). The rules for that state are printed with the mount
-   (Lean_Cart_Hooks::print_checkout_lines), so they hold without this file. */
+   (Checkout::mount()), so they hold without this file. */
 
 .lean-cart--checkout {
 	margin-bottom: var(--spacing-s, 12px);

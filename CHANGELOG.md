@@ -4,8 +4,23 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 
 ## [Unreleased]
 
+### Added
+- Filter `kaupang/lean-cart/extensions`: a plugin joins the cart with a script module of its own, and what that needs from PHP
+  (README, "Extending the cart").
+
 ### Changed
-- Requires PHP 8.5. Every class constant has its type.
+- Requires PHP 8.5 and WordPress 7.0. The PHP is namespaced classes (`Kaupang\LeanCart`) that load with their hooks; wp-admin
+  loads none of them. There is no class `Lean_Cart` any more: ask for the constant `KAUPANG_LEAN_CART_VERSION`.
+- What a cart line shows of kaupang-subscriptions comes from kaupang-subscriptions, through that filter. The config has no
+  `modules`, `subscriptionPeriods` or `subscriptionIntervals`.
+
+### Fixed
+- A product added in the moment before the cart's extensions had loaded was sent without what they read from the page, such as
+  a chosen subscription. It waits for them now.
+
+### Removed
+- Mix and Match and Sublium Subscriptions: no site runs them with the cart. With Sublium went the cart's recurring totals.
+- The action `kaupang/lean-cart/loaded`: nothing used it.
 
 ## [0.5.0] - 2026-12-18
 

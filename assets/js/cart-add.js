@@ -8,7 +8,6 @@
  * Handles:
  *   - form.cart              (simple products, grouped, subs)
  *   - form.variations_form   (variable products)
- *   - form.cart.mnm_form     (mix and match, if its own JS lets submit bubble)
  *   - a.add_to_cart_button   (loop / widget "add to cart" links)
  *   - [data-cart-action="add"] is still handled by cart-init.js
  */
@@ -56,7 +55,7 @@ function extractQuantity( form ) {
 	return Number.isFinite( n ) && n > 0 ? n : 1;
 }
 
-function handleFormSubmit( e ) {
+async function handleFormSubmit( e ) {
 	const form = e.target.closest( 'form.cart' );
 	if ( ! form ) return;
 
@@ -69,14 +68,14 @@ function handleFormSubmit( e ) {
 
 	const quantity  = extractQuantity( form );
 	const variation = extractVariation( form );
-	const extras    = store.runFormExtractors( form );
 	const trigger   = form.querySelector(
 		'button[type="submit"], [name="add-to-cart"]'
 	);
 
 	e.preventDefault();
+	await ready;
 	store.addItem(
-		{ id, quantity, variation, ...extras },
+		{ id, quantity, variation, ...store.runFormExtractors( form ) },
 		{ trigger, openDrawer: true }
 	);
 }
@@ -114,7 +113,11 @@ function handleLoopClick( e ) {
 
 // ── Init ───────────────────────────────────────────────────────
 
-export function init() {
+let ready; // the extensions' form extractors are in
+
+/** @param {Promise} extensions - settled once the page's extensions have started. */
+export function init( extensions ) {
+	ready = extensions;
 	// `submit` doesn't bubble through shadow DOM but does bubble in
 	// the light DOM, so a single document-level listener suffices.
 	document.addEventListener( 'submit', handleFormSubmit );

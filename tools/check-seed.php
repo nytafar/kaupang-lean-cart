@@ -1,6 +1,6 @@
 <?php
 /**
- * Self-check for the shortcode checkout's cart seed (Lean_Cart_Hooks::cart_seed()):
+ * Self-check for the shortcode checkout's cart seed (\Kaupang\LeanCart\Checkout::seed()):
  * the classic checkout computes, shows and saves the same with it as without it.
  *
  *   wp eval-file wp-content/plugins/kaupang-lean-cart/tools/check-seed.php
@@ -19,8 +19,8 @@ $fail = function ( string $msg ) {
 	WP_CLI::error( $msg );
 };
 
-if ( ! method_exists( 'Lean_Cart_Hooks', 'cart_seed' ) ) {
-	$fail( 'Lean_Cart_Hooks::cart_seed() not loaded.' );
+if ( ! method_exists( \Kaupang\LeanCart\Checkout::class, 'seed' ) ) {
+	$fail( '\Kaupang\LeanCart\Checkout::seed() not loaded.' );
 }
 
 WC()->frontend_includes();
@@ -73,7 +73,7 @@ $same = function ( array $without, array $with, string $case ) use ( $fail ) {
 $calculated = $GLOBALS['wp_actions']['woocommerce_after_calculate_totals'] ?? 0;
 unset( $GLOBALS['wp_actions']['woocommerce_after_calculate_totals'] );
 $without = $snapshot();
-$seed    = Lean_Cart_Hooks::cart_seed();
+$seed    = \Kaupang\LeanCart\Checkout::seed();
 $same( $without, $snapshot(), 'Uncalculated cart' );
 if ( null !== $seed || did_action( 'woocommerce_after_calculate_totals' ) ) {
 	$fail( 'Uncalculated cart: the seed read it, or calculated it (in block mode).' );
@@ -91,7 +91,7 @@ $without = $snapshot();
 if ( empty( $without['packages'] ) || ! isset( $without['session']['chosen_shipping_methods'] ) ) {
 	$fail( 'The cart has no shipping package or chosen method to compare.' );
 }
-$seed = Lean_Cart_Hooks::cart_seed();
+$seed = \Kaupang\LeanCart\Checkout::seed();
 $same( $without, $snapshot(), 'Calculated cart' );
 if ( ! $seed || count( $seed['items'] ) !== 2 ) {
 	$fail( 'Calculated cart: no seed with both lines: ' . wp_json_encode( $seed ) );
@@ -125,7 +125,7 @@ $throw = function () {
 };
 add_action( 'woocommerce_store_api_cart_errors', $throw );
 $without = $snapshot();
-$seed    = Lean_Cart_Hooks::cart_seed();
+$seed    = \Kaupang\LeanCart\Checkout::seed();
 remove_action( 'woocommerce_store_api_cart_errors', $throw );
 $same( $without, $snapshot(), 'Route throwing an \Error' );
 if ( null !== $seed ) {

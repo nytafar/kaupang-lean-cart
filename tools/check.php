@@ -17,16 +17,26 @@
 PHP_SAPI === 'cli' || exit;
 defined( 'ABSPATH' ) || exit;
 
+use Kaupang\LeanCart\Assets;
+use Kaupang\LeanCart\Checkout;
+use Kaupang\LeanCart\Engines;
+use Kaupang\LeanCart\Notices;
+use Kaupang\LeanCart\Plugin;
+
 $failed = 0;
 $ok     = static function ( bool $cond, string $msg ) use ( &$failed ): void {
 	WP_CLI::log( ( $cond ? 'ok   ' : 'FAIL ' ) . $msg );
 	$failed += $cond ? 0 : 1;
 };
 
-$ok( class_exists( 'Lean_Cart_Assets', false ), 'Lean Cart is loaded (WooCommerce active)' );
+$ok( class_exists( Plugin::class, false ), 'Lean Cart is loaded (WooCommerce active)' );
 if ( $failed ) {
 	WP_CLI::error( 'nothing to check' );
 }
+
+// Boot registers and loads nothing else (conventions.md §5A). First: what follows loads the rest.
+$loaded = array_filter( get_declared_classes(), static fn( string $c ): bool => str_starts_with( $c, 'Kaupang\\LeanCart\\' ) && Plugin::class !== $c );
+$ok( [] === $loaded, 'boot loads Plugin only' . ( $loaded ? ': ' . implode( ', ', $loaded ) : '' ) );
 
 /** Lean Cart's callbacks on a hook, as "Class::method". */
 $own = static function ( string $hook ): array {
@@ -34,8 +44,8 @@ $own = static function ( string $hook ): array {
 	foreach ( $GLOBALS['wp_filter'][ $hook ]->callbacks ?? [] as $cbs ) {
 		foreach ( $cbs as $cb ) {
 			$fn = $cb['function'];
-			if ( is_array( $fn ) && is_object( $fn[0] ) && str_starts_with( get_class( $fn[0] ), 'Lean_Cart' ) ) {
-				$found[ get_class( $fn[0] ) . '::' . $fn[1] ] = $fn;
+			if ( is_array( $fn ) && is_string( $fn[0] ) && str_starts_with( $fn[0], 'Kaupang\\LeanCart\\' ) ) {
+				$found[ substr( $fn[0], 17 ) . '::' . $fn[1] ] = $fn;
 			}
 		}
 	}
@@ -43,14 +53,10 @@ $own = static function ( string $hook ): array {
 };
 
 /** A fresh front-end request's script state, Lean Cart's enqueue run, and what core prints in the footer. */
-$render = static function () use ( $own ): string {
+$render = static function (): string {
 	$GLOBALS['wp_script_modules'] = null;
 	$GLOBALS['wp_styles']         = null;
-	foreach ( $own( 'wp_enqueue_scripts' ) as $name => $fn ) {
-		if ( 'Lean_Cart_Assets::enqueue' === $name ) {
-			call_user_func( $fn );
-		}
-	}
+	Assets::enqueue();
 	$m = wp_script_modules();
 	ob_start();
 	$m->print_import_map();
@@ -79,7 +85,7 @@ foreach ( [ 'config', 'api', 'store', 'ui', 'add' ] as $name ) {
 $ok( (bool) preg_match( '#<script(?=[^>]*\btype="module")(?=[^>]*\bsrc="[^"]+/cart-init\.js\?ver=\d+")[^>]*\bid="@kaupang/lean-cart/init-js-module"#', $html ), 'the entry point prints as a module' );
 $ok( ! str_contains( $html, 'classic-pages-js-modulepreload' ) && str_contains( $html, '"@kaupang/lean-cart/classic-pages"' ), 'the classic-pages bridge is in the map, not preloaded (dynamic)' );
 $config = $data( $html );
-$ok( isset( $config['storeApiBase'], $config['nonce'], $config['i18n'], $config['modules'] ), 'config printed as module data' );
+$ok( isset( $config['storeApiBase'], $config['nonce'], $config['i18n'], $config['extensions'] ), 'config printed as module data' );
 $ok( ! empty( $config['drawerCss'] ) && str_contains( $config['drawerCss'], 'lean-cart.css?ver=' ), 'drawer CSS is left to the first interaction (drawerCss set)' );
 $ok( ! in_array( 'kaupang-lean-cart-styles', wp_styles()->queue, true ), 'no stylesheet in <head>' );
 
@@ -125,6 +131,26 @@ remove_filter( 'woocommerce_is_checkout', '__return_true' );
 $ok( in_array( 'kaupang-lean-cart-styles', wp_styles()->queue, true ), 'checkout: the stylesheet is in <head>' );
 $ok( '' === ( $data( $html )['drawerCss'] ?? null ), 'checkout: drawerCss empty' );
 
+// ── Who extends the cart: a filter, a registered module, its data ──
+$mine = static function ( array $all ): array {
+	wp_register_script_module( '@check/ours', home_url( '/ours.js' ), [], '1' );
+	return $all + [ 'ours' => [ 'module' => '@check/ours', 'data' => [ 'word' => 'hello' ] ], 'gone' => [ 'module' => '@check/gone' ], 'nonsense' => 'x' ];
+};
+$wrong = [];
+$hear  = static function ( string $what, string $why ) use ( &$wrong ): void {
+	$wrong[] = $why;
+};
+add_filter( 'kaupang/lean-cart/extensions', $mine );
+add_action( 'doing_it_wrong_run', $hear, 10, 2 );
+add_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+$html = $render();
+remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+remove_action( 'doing_it_wrong_run', $hear );
+remove_filter( 'kaupang/lean-cart/extensions', $mine );
+$listed = array_column( $data( $html )['extensions'] ?? [], 'data', 'module' );
+$ok( str_contains( $html, '"@check/ours"' ) && [ 'word' => 'hello' ] === ( $listed['@check/ours'] ?? null ), 'an extension\'s module is in the import map, and its data in the config' );
+$ok( ! isset( $listed['@check/gone'] ) && 2 === count( array_filter( $wrong, static fn( string $why ): bool => str_contains( $why, 'not registered' ) ) ) && str_contains( $html, 'cart-init.js' ), 'one whose module is not registered is named and left out; the cart still runs' );
+
 // ── Styles off ──────────────────────────────────────────────────
 add_filter( 'kaupang/lean-cart/disable_styles', '__return_true' );
 $html = $render();
@@ -139,20 +165,16 @@ $dir      = KAUPANG_LEAN_CART_PATH . 'assets/js/';
 foreach ( array_merge( glob( $dir . '*.js' ), glob( $dir . 'modules/*.js' ) ) as $file ) {
 	$src = (string) file_get_contents( $file );
 	preg_match_all( '#(?:^import\b[^\'"]*|\bimport\s*\(\s*)[\'"]([^\'"]+)[\'"]#m', $src, $m );
-	$active = $config['modules'] ?? [];
 	foreach ( $m[1] as $spec ) {
-		$ext = substr( $spec, strlen( '@kaupang/lean-cart/' ) );
-		$off = isset( array_flip( [ 'subscriptions', 'mix-and-match', 'all-products-subs', 'sublium-subscriptions', 'kaupang-subscriptions' ] )[ $ext ] ) && ! in_array( $spec, $mapped, true );
-		$ok( str_starts_with( $spec, '@kaupang/lean-cart/' ) && ( in_array( $spec, $mapped, true ) || $off ), basename( $file ) . " imports {$spec}" . ( $off ? ' (extension inactive here, not mapped)' : '' ) );
+		$ok( str_starts_with( $spec, '@kaupang/lean-cart/' ) && in_array( $spec, $mapped, true ), basename( $file ) . " imports {$spec}" );
 	}
 	$ok( ! str_contains( $src, 'window.leanCartConfig' ), basename( $file ) . ' reads no window.leanCartConfig' );
 }
 
 // ── Hooks that work outside the page view ───────────────────────
-$ok( isset( $own( 'rest_post_dispatch' )['Lean_Cart_Hooks::sync_cart_cookies'] ), 'Store API responses sync the cart cookies (rest_post_dispatch)' );
-$ok( false === apply_filters( 'woocommerce_cart_fragment_refresh', true ), 'legacy cart fragments are off' );
-$ok( isset( $own( 'woocommerce_checkout_order_review' )['Lean_Cart_Hooks::print_checkout_lines'] ), 'the checkout lines mount prints in the order review' );
-$ok( isset( $own( 'template_redirect' )['Lean_Cart_Notices::wrap_notices'] ), 'page-cache-safe notices are hooked' );
+$ok( isset( $own( 'rest_post_dispatch' )['Plugin::syncCookies'] ), 'Store API responses sync the cart cookies (rest_post_dispatch)' );
+$ok( isset( $own( 'woocommerce_checkout_order_review' )['Checkout::mount'] ), 'the checkout lines mount prints in the order review' );
+$ok( isset( $own( 'template_redirect' )['Notices::wrap'] ), 'page-cache-safe notices are hooked' );
 
 // ── i18n (kaupang-docs#50): English in the code, the Norwegian from languages/ ──
 // The before-list: every string the plugin showed in Norwegian before its source became English, English source =>
@@ -185,18 +207,6 @@ $before = [
 	'Subscription'            => 'Abonnement',
 	'Sign-up fee'             => 'Oppstartsavgift',
 	'Free trial'              => 'Gratis prøveperiode',
-	'One-time purchase'       => 'Engangskjøp',
-	'Renews'                  => 'Fornyes',
-	'Due today'               => 'Betales i dag',
-	'Next payment'            => 'Neste betaling',
-	'Trial period'            => 'Prøveperiode',
-	'Purchase'                => 'Kjøp',
-	'Joins your package, %s'  => 'Blir med i pakken din, %s',
-	'every delivery'          => 'hver levering',
-	'every other delivery'    => 'annenhver levering',
-	'every %d deliveries'     => 'hver %d. levering',
-	'Selection'               => 'Sammensetning',
-	'%d chosen'               => '%d valgt',
 	'Edit'                    => 'Endre',
 ];
 $domain = 'kaupang-lean-cart';
@@ -214,17 +224,7 @@ foreach ( array_merge( [ KAUPANG_LEAN_CART_PATH . 'kaupang-lean-cart.php' ], glo
 		}
 	}
 }
-// English that was English before and shows in English under nb_NO too (Store API schema descriptions, one notice):
-// not in the table, and not translated.
-$english = [
-	'Please choose your items before adding this product to the cart.',
-	'Active subscription scheme key', 'Whether the item is in subscription mode', 'Human-readable plan description',
-	'Whether this item is a Sublium subscription item.', 'Sublium plan ID.', 'Sublium plan type.', 'Sublium plan summary.',
-	'Sign-up fee in minor currency units.', 'Initial price in minor currency units.', 'Whether this item has a Sublium downpayment.',
-	'Trial duration in days.', 'Next payment date.', 'Recurring cart grouping key.',
-	'Whether the cart contains Sublium subscriptions.', 'Recurring totals for Sublium subscription groups.',
-];
-$loose = array_diff( array_unique( $msgids ), array_keys( $before ), $english );
+$loose = array_diff( array_unique( $msgids ), array_keys( $before ) );
 $ok( [] === $loose, 'every gettext string in the code is in the before-list' . ( $loose ? ': missing ' . implode( ' | ', $loose ) : '' ) );
 
 // The JS: no Norwegian in its code (comments aside), and no Norwegian of the table as a literal. Its strings come from
@@ -248,26 +248,20 @@ foreach ( $before as $en => $nb ) {
 $extra = array_diff( array_keys( array_filter( $php['messages'] ?? [] ) ), array_keys( $before ) );
 $ok( [] === $extra, 'the catalogue translates nothing that is not in the table' . ( $extra ? ': ' . implode( ' | ', $extra ) : '' ) );
 
-/** What a request in $locale shows: the table, and the drawer's config as every module extends it. */
+/** What a request in $locale shows: the table, and the texts the scripts get. */
 $shows = static function ( string $locale ) use ( $before, $domain ): array {
 	switch_to_locale( $locale );
 	$out = [];
 	foreach ( array_keys( $before ) as $en ) {
 		$out[ "__( {$en} )" ] = __( $en, $domain );
 	}
-	$assets = new ReflectionClass( 'Lean_Cart_Assets' );
-	$config = $assets->getMethod( 'build_config' )->invoke( $assets->newInstanceWithoutConstructor() );
-	// Modules whose extension is not active here: their config as it would be.
-	foreach ( [ 'subscriptions', 'mix-and-match', 'all-products-subs', 'sublium-subscriptions', 'kaupang-subscriptions' ] as $module ) {
-		require_once KAUPANG_LEAN_CART_PATH . "includes/modules/class-{$module}.php";
-	}
-	foreach ( [ 'Lean_Cart_Subscriptions', 'Lean_Cart_Mix_And_Match', 'Lean_Cart_All_Products_Subs', 'Lean_Cart_Sublium_Subscriptions', 'Lean_Cart_Kaupang_Subscriptions' ] as $class ) {
-		$config = ( new ReflectionClass( $class ) )->newInstanceWithoutConstructor()->extend_config( $config );
-	}
-	foreach ( [ 'i18n', 'subscriptionPeriods', 'subscriptionIntervals' ] as $group ) {
-		foreach ( $config[ $group ] ?? [] as $key => $text ) {
-			$out[ "config.{$group}.{$key}" ] = $text;
-		}
+	Assets::enqueue();
+	$config = Assets::config( [] );
+	// The engines, also where they are not active.
+	foreach ( [ 'i18n' => $config['i18n'], 'subscriptions' => Engines\Subscriptions::extension()['data'], 'all-products-subs' => Engines\AllProductsSubs::extension()['data'] ] as $group => $texts ) {
+		array_walk_recursive( $texts, static function ( string $text, string $key ) use ( &$out, $group ): void {
+			$out[ "{$group}.{$key}" ] = $text;
+		} );
 	}
 	restore_current_locale();
 	return $out;
