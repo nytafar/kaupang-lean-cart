@@ -5,6 +5,8 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- On a page kaupang-languages translates, the cart's calls say the page's language, so its lines and messages are in it
+  (`storeApiQuery` in the config).
 - Filter `kaupang/lean-cart/extensions`: a plugin joins the cart with a script module of its own, and what that needs from PHP
   (README, "Extending the cart").
 

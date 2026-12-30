@@ -7,7 +7,9 @@
 
 import config from '@kaupang/lean-cart/config';
 
-const { storeApiBase } = config;
+const { storeApiBase, storeApiQuery = '' } = config;
+// Every address of the Store API: what the page adds to them all goes last (the language, on a translated page).
+const address = ( endpoint ) => storeApiBase + endpoint + ( storeApiQuery && ( ( storeApiBase + endpoint ).includes( '?' ) ? '&' : '?' ) + storeApiQuery );
 let nonce = config.nonce;
 
 // A request that never answers would hold the store's write queue; abort it so
@@ -76,7 +78,7 @@ function networkError( err ) {
  * @returns {Promise<object>} Parsed JSON response.
  */
 async function request( endpoint, { method = 'GET', body = null } = {}, isRetry = false ) {
-	const url = storeApiBase + endpoint;
+	const url = address( endpoint );
 	const headers = { 'Nonce': nonce };
 	const signal = timeoutSignal();
 
@@ -103,7 +105,7 @@ async function request( endpoint, { method = 'GET', body = null } = {}, isRetry 
 	// On 403, attempt one nonce refresh via a GET to cart, then retry.
 	if ( response.status === 403 && ! isRetry ) {
 		try {
-			const refresh = await fetch( storeApiBase + 'cart', {
+			const refresh = await fetch( address( 'cart' ), {
 				method: 'GET',
 				headers: { 'Nonce': nonce },
 				credentials: 'include',

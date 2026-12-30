@@ -116,13 +116,16 @@ final class Assets {
 
 	/** @return array<string, mixed> */
 	private static function settings(): array {
+		$api = \esc_url_raw( \rest_url( 'wc/store/v1/' ) );
 		/**
 		 * The config the cart's scripts read.
 		 *
 		 * @param array<string, mixed> $config
 		 */
 		return (array) \apply_filters( 'kaupang/lean-cart/config', [
-			'storeApiBase'        => \esc_url_raw( \rest_url( 'wc/store/v1/' ) ),
+			'storeApiBase'        => $api,
+			/** Put on every address of the Store API. The Store API has no page behind it, so kaupang-languages says the page's language here. */
+			'storeApiQuery'       => ltrim( substr( (string) \apply_filters( 'kaupang/languages/carry', $api ), strlen( $api ) ), '?&' ),
 			'nonce'               => \wp_create_nonce( 'wc_store_api' ),
 			'checkoutUrl'         => \wc_get_checkout_url(),
 			'cartUrl'             => \wc_get_cart_url(),

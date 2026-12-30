@@ -220,6 +220,9 @@ add_filter( 'kaupang/lean-cart/config', function( $config ) {
 } );
 ```
 
+`storeApiQuery` in it is put on every address of the Store API. It holds the page's language (`kaupang-lang=en`) on a page
+kaupang-languages translates, and is empty elsewhere.
+
 ### Full-page caching
 
 Lean Cart is built so every page can be served from a shared page cache, cart or no cart:
