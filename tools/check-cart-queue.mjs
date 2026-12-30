@@ -403,6 +403,17 @@ await scenario( 'parent_item_key: what a module has nested is left alone, and no
 	ok( lines( other.getState().items ) === 'cc=1,p=1,x=1', `a line inside a content line, or with an unknown parent, stays a line (got ${ lines( other.getState().items ) })` );
 } );
 
+await scenario( 'item-added names the line that was added to, also when the product was in the cart already', async () => {
+	fakeServer( [ { key: 'k1', id: 1, quantity: 2 }, { key: 'k2', id: 2, quantity: 1 } ] );
+	const { store } = await freshStore();
+	const added = [];
+	document.addEventListener( 'lean-cart:item-added', ( e ) => added.push( e.detail.item.key ) );
+	await store.fetchCart();
+	await store.addItem( { id: 1, quantity: 1 }, { openDrawer: false } );
+	await store.addItem( { id: 3, quantity: 1 }, { openDrawer: false } );
+	ok( added.join( ' ' ) === 'k1 k3', `the first line, then the new one (got ${ added.join( ' ' ) })` );
+} );
+
 await scenario( 'event contract: order, and one error per failed write', async () => {
 	fakeServer( [ { key: 'a', id: 1, quantity: 1 } ], { fail: ( r ) => r === 'cart/update-item' ? 500 : null } );
 	const { store, events } = await freshStore();

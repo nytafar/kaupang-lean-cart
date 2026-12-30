@@ -1,4 +1,5 @@
 <?php
+PHP_SAPI === 'cli' || exit;
 // Read by `wp kaupang-assets audit --budget`. Unlisted page types fall back to '*', then to the default (2 files, nothing else).
 // Lean Cart renders on every page (header count, drawer): see README "Load map".
 

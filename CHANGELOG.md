@@ -17,6 +17,7 @@ All notable changes to this plugin are documented here. Format: [Keep a Changelo
 ### Fixed
 - A product added in the moment before the cart's extensions had loaded was sent without what they read from the page, such as
   a chosen subscription. It waits for them now.
+- `lean-cart:item-added` names the line that was added to. For a product already in the cart it named the last line.
 
 ### Removed
 - Mix and Match and Sublium Subscriptions: no site runs them with the cart. With Sublium went the cart's recurring totals.

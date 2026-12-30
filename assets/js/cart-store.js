@@ -523,8 +523,14 @@ export async function addItem( payload, { trigger = null, openDrawer = true } = 
 	publish();
 
 	try {
-		const raw = await send( id, () => api.addItem( payload ) );
-		emit( 'lean-cart:item-added', { item: normalizeItem( raw.items?.[ raw.items.length - 1 ] ) } );
+		let before = null;
+		const raw = await send( id, () => {
+			before = confirmed && new Map( confirmed.items.map( ( i ) => [ i.key, i.quantity ] ) );
+			return api.addItem( payload );
+		} );
+		// The line that was added to is the one that grew: a product already in the cart keeps its place.
+		const added = before && raw.items.find( ( i ) => i.quantity > ( before.get( i.key ) || 0 ) );
+		emit( 'lean-cart:item-added', { item: normalizeItem( added || raw.items[ raw.items.length - 1 ] ) } );
 		if ( openDrawer ) {
 			emit( 'lean-cart:open' );
 		}
