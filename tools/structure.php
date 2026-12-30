@@ -1,6 +1,6 @@
 <?php
 /**
- * The structure check, suite kit v2.6: every break of the suite's code rules in this plugin, against a baseline that may
+ * The structure check, suite kit v2.7: every break of the suite's code rules in this plugin, against a baseline that may
  * only shrink. Plain PHP, no WordPress, about a second. The commit hook runs it when tools/structure/rules.php exists.
  *
  *   php tools/structure.php                 list the breaks, compare with the baseline; exit 1 on a new one
@@ -429,7 +429,11 @@ function parse(string $rel, string $src): array {
             if ($ntx === ':' && $ptx !== '?' ) {
                 continue; // a named argument or a label
             }
-            $f['refs'][] = [$tx, $line, 'name'];
+            // After `new` and `instanceof`, in a catch and before a typed variable only a class can stand.
+            $typed = $id($nx) === T_VARIABLE && !in_array(strtolower($tx), ['self', 'parent', 'array', 'bool', 'callable', 'false', 'float', 'int', 'iterable', 'mixed', 'null', 'object', 'string', 'true'], true)
+                && !in_array(strtolower($ptx), ['global', 'echo', 'print', 'return', 'and', 'or', 'xor', 'as'], true);
+            $class_ = in_array($ptx, ['new', 'instanceof'], true) || $typed;
+            $f['refs'][] = [$tx, $line, $class_ && $tid === T_STRING && !in_array(strtolower($tx), ['self', 'parent'], true) ? 'type' : 'name'];
             continue;
         }
     }
